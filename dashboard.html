@@ -11,7 +11,7 @@
 *{box-sizing:border-box}
 body{margin:0;font:15px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:var(--ink);background:radial-gradient(ellipse at 12% 0%,#e7f2fb 0,transparent 34%),var(--canvas)}
 header{background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:14px max(5%,calc((100% - 1160px)/2));display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
-.brand{font-size:18px;font-weight:900;letter-spacing:.8px;color:var(--navy)}.brand span{color:#1684c7}
+.brand{display:inline-flex;align-items:center}.brand img{display:block;width:238px;max-width:46vw;height:auto}
 button{border:0;border-radius:9px;background:linear-gradient(135deg,#1769aa,#1684c7);color:#fff;padding:11px 17px;font-weight:750;cursor:pointer;box-shadow:0 5px 12px rgba(23,105,170,.14);transition:transform .18s,box-shadow .18s}
 button:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(23,105,170,.2)}
 button.secondary{background:#eaf2f9;color:var(--navy);box-shadow:none;border:1px solid #d8e6f1}.header-home-link{display:inline-block;text-decoration:none;border-radius:9px;padding:11px 17px;font-weight:750;cursor:pointer;transition:transform .18s}.header-home-link:hover{transform:translateY(-1px)}
@@ -57,7 +57,7 @@ textarea{min-height:88px;resize:vertical}
 </head>
 <body>
 <canvas id="dashboardScenery" aria-hidden="true"></canvas>
-<header id="top"><div class="brand">GLOBAL <span>B2B</span> TRADING</div><div><button class="secondary header-home-link" type="button" id="headerHomeBtn" onclick="alert('You are already on the Home page.')">Home</button> <button class="secondary" id="messagesBtn" type="button">✉ Messages</button> <button id="logoutBtn" type="button">Sign out</button></div></header>
+<header id="top"><a class="brand" href="./index.html" aria-label="Global B2B Trading home"><img src="./assets/global-b2b-trading-logo.svg" alt="Global B2B Trading"></a><div><button class="secondary header-home-link" type="button" id="headerHomeBtn" onclick="alert('You are already on the Home page.')">Home</button> <button class="secondary" id="messagesBtn" type="button">✉ Messages</button> <button id="logoutBtn" type="button">Sign out</button></div></header>
 <main>
   <div class="welcome"><h1 id="welcomeTitle">Your dashboard</h1><p id="welcomeSub">Loading your account…</p><div id="settings" class="profile-tools hidden"><div id="profileAvatar" class="profile-avatar" aria-label="Profile picture"></div><div><button type="button" id="profileUploadBtn" class="profile-upload-btn">📷 Change profile picture</button><input type="file" id="profilePictureInput" accept="image/jpeg,image/png,image/webp"><p class="muted">JPG, PNG or WebP · Maximum 2 MB</p></div></div></div>
   <div id="pageStatus" class="status" role="status" aria-live="polite"></div>
