@@ -11,7 +11,7 @@
 :root{--navy:#102a43;--blue:#1769aa;--ink:#243b53;--muted:#627d98;--line:#d9e2ec}
 *{box-sizing:border-box}body{margin:0;font:16px/1.65 Arial,sans-serif;color:var(--ink);background:#f7fafc}
 header,footer{background:#fff;border-bottom:1px solid var(--line);padding:16px max(5%,calc((100% - 900px)/2))}
-.brand{font-size:19px;font-weight:800;color:var(--navy)}.brand span{color:var(--blue)}
+.brand{display:inline-flex;align-items:center}.brand img{display:block;width:245px;max-width:48vw;height:auto}
 main{max-width:900px;margin:34px auto;padding:0 20px 48px}
 article{background:#fff;border:1px solid var(--line);border-radius:14px;padding:clamp(20px,4vw,34px)}
 h1,h2{color:var(--navy);line-height:1.25}h1{font-size:clamp(30px,5vw,42px);margin-top:0}h2{font-size:21px;margin-top:28px}
@@ -21,7 +21,7 @@ footer{border-top:1px solid var(--line);border-bottom:0;color:var(--muted);text-
 </style>
 </head>
 <body>
-<header><a class="brand" href="./">GLOBAL <span>B2B</span> TRADING</a></header>
+<header><a class="brand" href="./" aria-label="Global B2B Trading home"><img src="./assets/global-b2b-trading-logo.svg" alt="Global B2B Trading"></a></header>
 <main>
 <article>
 <h1>About Global B2B Trading</h1>
