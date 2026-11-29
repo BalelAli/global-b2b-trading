@@ -1,0 +1,24 @@
+{
+  "name": "GLOBAL B2B TRADING",
+  "short_name": "Global B2B",
+  "description": "Connect. Negotiate. Trade. Global B2B buyer and supplier marketplace.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "background_color": "#f7fafc",
+  "theme_color": "#102a43",
+  "icons": [
+    {
+      "src": "./assets/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
