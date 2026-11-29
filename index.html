@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102a43">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./assets/app-icon.svg">
 <meta name="description" content="Global B2B Trading helps international buyers and suppliers discover products, submit quotation requests and connect for business.">
 <meta name="robots" content="index,follow">
 <link rel="canonical" href="https://balelali.github.io/global-b2b-trading/">
@@ -319,6 +322,14 @@ document.getElementById("login").addEventListener("submit", async (event) => {
   } catch (error) { showStatus(error.message || "Could not sign in. Please check your details."); }
   finally { button.disabled = false; }
 });
+</script>
+<script>
+if ("serviceWorker" in navigator && window.isSecureContext) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js", { scope: "./" })
+      .catch((error) => console.warn("PWA service worker registration failed:", error));
+  });
+}
 </script>
 </body>
 </html>
