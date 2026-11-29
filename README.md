@@ -10,7 +10,9 @@ Global B2B Trading is an early-stage international B2B marketplace. The public s
 
 - `index.html` — public homepage, seller membership explanation and account forms.
 - `about.html` — public description of marketplace features, membership and current limitations.
+- `contact.html`, `privacy.html` and `terms.html` — public support and policy information.
 - `dashboard.html` — buyer, seller and administrator dashboards.
+- `manifest.webmanifest` and `service-worker.js` — installable-app metadata and a network-only navigation fallback; authenticated content is not cached offline.
 - `assets/` — dashboard scenic background styles and script.
 - `supabase/` — database setup and security migrations.
 
@@ -107,13 +109,15 @@ These rules have been reviewed in the repository source. They still require live
 
 ## Known launch limitations
 
-- The public About page is published. Contact, Terms and Privacy pages are not yet published.
-- A real public support email or other support channel still needs to be supplied before publishing the Contact page.
+- The public About, Contact, Terms and Privacy pages are now published and linked from the homepage footer and sitemap. However, the Contact page does not yet provide a public support email, telephone number or contact form; a real, reachable support channel still needs to be supplied.
+- The Privacy and Terms pages are general disclosures, not jurisdiction-specific legal advice. The legal operator name and applicable jurisdiction are not identified on the pages. The operator must confirm those details and arrange appropriate review before relying on them for a commercial launch.
+- A fixed data-retention/deletion process and a definite membership cancellation/refund policy are not yet published. Sellers should obtain written confirmation of membership duration, cancellation and refund terms before sending a Nagad payment.
 - PayPal is not available in the current seller payment form; there is no connected PayPal checkout.
 - There is no automatic payment reconciliation, escrow, order-management or shipping integration.
 - Manual Admin-assigned Verified badges are implemented, but they reflect the platform administrator’s own review only. Independent third-party or government identity verification and certification are not provided.
 - Product RFQs now have a private two-way message interface for the buyer and the relevant supplier. The admin RFQ report does not display private RFQ chat content.
 - The marketplace has not yet passed end-to-end tests with separate buyer, seller and administrator accounts.
+- A successful GitHub Pages deployment workflow confirms the static publishing job only; it does not replace browser, mobile-device or live Supabase/RLS testing.
 
 Do not describe the marketplace as verified, escrow-protected, payment-integrated or production-ready until the relevant features and live tests are complete.
 
