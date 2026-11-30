@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102a43">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./assets/app-icon.svg">
 <meta name="description" content="Your Global B2B Trading buyer or seller dashboard.">
 <meta name="robots" content="noindex,nofollow">
 <title>Dashboard | Global B2B Trading</title>
@@ -1036,5 +1039,13 @@ start().catch(err => {
 })();
 </script>
   <script src="./assets/dashboard-scenery.js?v=2" defer></script>
+<script>
+if ("serviceWorker" in navigator && window.isSecureContext) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js", { scope: "./" })
+      .catch((error) => console.warn("PWA service worker registration failed:", error));
+  });
+}
+</script>
 </body>
 </html>
