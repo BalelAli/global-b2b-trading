@@ -18,7 +18,7 @@ Global B2B Trading is an early-stage international B2B marketplace. The public s
 
 ## Current implemented features
 
-- Public homepage with buyer/seller email registration, sign-in, Google sign-in, email confirmation, password reset and resend-confirmation controls. After `complete-google-profile.sql` is applied, Google registration saves the selected buyer/seller role and business details through a restricted Supabase RPC.
+- Public homepage with buyer/seller email registration, sign-in, Google sign-in, email confirmation, password reset and resend-confirmation controls. After `complete-google-profile.sql` and `require-complete-google-registration.sql` are applied, Google registration requires complete buyer/seller details before a marketplace profile is created.
 - Buyer dashboard: browse active supplier products, send quotation requests (RFQs), exchange private RFQ messages with the relevant supplier, publish buyer requirements, review seller bids and use private bid conversations.
 - Seller dashboard: publish and manage product listings, review product RFQs, exchange private RFQ messages with the relevant buyer, browse open buyer requirements, submit bids and privately message the buyer.
 - Seller bidding and private bid messaging require an active, administrator-approved membership.
@@ -52,12 +52,13 @@ After the base setup, apply these migrations in order if they are still missing 
 1. `supabase/enable-admin-role.sql` — allows the `admin` profile role and assigns it to the configured administrator Auth account. The administrator account must already exist and have a profile.
 2. `supabase/admin-users.sql` — account status and admin user-management functions.
 3. `supabase/complete-google-profile.sql` — securely saves the selected Google signup role and initial business details before the account starts marketplace activity.
-4. `supabase/admin-contact-directory.sql` — initial admin-only buyer/seller email and phone directory.
-5. `supabase/admin-products.sql` — initial admin product review and status control.
-6. `supabase/admin-requirements.sql` — initial admin requirement management.
-7. `supabase/admin-rfqs.sql` — initial admin RFQ visibility policy.
-8. `supabase/protect-buyer-privacy.sql` — removes buyer IDs from ordinary authenticated RFQ/requirement column access and provides admin-only reporting.
-9. `supabase/admin_rfq_export.sql` — admin RFQ report/export function and profile-directory policy. Apply after the privacy migration.
+5. `supabase/require-complete-google-registration.sql` — prevents Google OAuth from creating an active marketplace profile until Account type, Full name, Company name and Country are completed; preserves existing complete accounts.
+6. `supabase/admin-contact-directory.sql` — initial admin-only buyer/seller email and phone directory.
+6. `supabase/admin-products.sql` — initial admin product review and status control.
+7. `supabase/admin-requirements.sql` — initial admin requirement management.
+8. `supabase/admin-rfqs.sql` — initial admin RFQ visibility policy.
+9. `supabase/protect-buyer-privacy.sql` — removes buyer IDs from ordinary authenticated RFQ/requirement column access and provides admin-only reporting.
+10. `supabase/admin_rfq_export.sql` — admin RFQ report/export function and profile-directory policy. Apply after the privacy migration.
 
 **Trusted-admin hardening and dependent admin features — apply after the legacy files above:**
 
@@ -71,10 +72,10 @@ After the base setup, apply these migrations in order if they are still missing 
 
 **Final marketplace policy and supporting migrations:**
 
-17. `supabase/enforce-account-suspension.sql` — applies active/suspended account checks and replaces legacy permissive product, RFQ and message policies. Run after `admin-users.sql`, `dashboard.sql`, buyer-privacy and the admin policy migrations above. Re-run it after any later migration that recreates the affected product, RFQ or RFQ-message policies.
-18. `supabase/prevent-duplicate-membership-requests.sql` — adds a database trigger to prevent duplicate pending membership requests and overlapping active memberships. Run after `dashboard.sql` and `enforce-account-suspension.sql`.
-19. `supabase/profile-photos.sql` — private profile photo storage bucket, owner-only object policies and avatar RPC. If this migration was previously run while the bucket was public, re-run the updated file to make the bucket private.
-20. `supabase/lock-marketplace-identities.sql` — prevents RFQ/bid ownership and original request identity fields from being rewritten.
+18. `supabase/enforce-account-suspension.sql` — applies active/suspended account checks and replaces legacy permissive product, RFQ and message policies. Run after `admin-users.sql`, `dashboard.sql`, buyer-privacy and the admin policy migrations above. Re-run it after any later migration that recreates the affected product, RFQ or RFQ-message policies.
+19. `supabase/prevent-duplicate-membership-requests.sql` — adds a database trigger to prevent duplicate pending membership requests and overlapping active memberships. Run after `dashboard.sql` and `enforce-account-suspension.sql`.
+20. `supabase/profile-photos.sql` — private profile photo storage bucket, owner-only object policies and avatar RPC. If this migration was previously run while the bucket was public, re-run the updated file to make the bucket private.
+21. `supabase/lock-marketplace-identities.sql` — prevents RFQ/bid ownership and original request identity fields from being rewritten.
 
 The migrations above are source files only until they are run in the correct Supabase project. Do not assume that a file in GitHub has already been executed in Supabase.
 **Important re-run warning:** Do not re-run `schema.sql` on an existing database. Although `dashboard.sql` uses `IF NOT EXISTS`, it recreates baseline policies without the later membership and suspension restrictions. If you must re-run `dashboard.sql`, immediately re-run the current `enforce-account-suspension.sql` afterward. Do not leave `dashboard.sql` as the last policy migration.
