@@ -48,8 +48,7 @@ gradient("#f3b56d","#f6e2bf");ctx.fillStyle="#f9d98d";ctx.beginPath();ctx.arc(w*
 }
 const shade=ctx.createLinearGradient(0,0,0,h);shade.addColorStop(0,"rgba(13,42,60,.02)");shade.addColorStop(1,"rgba(10,38,54,.25)");ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
 if(!reduced)raf=requestAnimationFrame(draw)}
-const tag=document.createElement("div");tag.id="sceneryCaption";tag.textContent="✦ "+scene.name;tag.setAttribute("aria-hidden","true");tag.style.cssText="position:fixed;right:18px;bottom:14px;z-index:1;padding:7px 12px;border:1px solid rgba(255,255,255,.48);border-radius:30px;background:rgba(9,39,59,.38);backdrop-filter:blur(8px);color:white;font:600 12px/1.3 system-ui,sans-serif;letter-spacing:.2px;pointer-events:none;box-shadow:0 4px 18px rgba(0,0,0,.12)";
-document.body.appendChild(tag);
+
 window.addEventListener("resize",resize,{passive:true});resize();if(!reduced)raf=requestAnimationFrame(draw);
 window.addEventListener("pagehide",()=>cancelAnimationFrame(raf),{once:true});
 })();
