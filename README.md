@@ -62,13 +62,13 @@ After the base setup, apply these migrations in order if they are still missing 
 
 **Trusted-admin hardening and dependent admin features — apply after the legacy files above:**
 
-13. `supabase/admin-role-hardening.sql` — creates `is_trusted_marketplace_admin()` and replaces legacy email-only admin policies/RPCs. Admin access now requires both the configured administrator email and `profiles.role = 'admin'`. Apply this before the next three files.
-14. `supabase/admin-membership-review.sql` — admin-only seller membership history RPC; requires the helper from step 10.
-15. `supabase/admin-sellers.sql` — admin-only seller profile visibility; requires the helper from step 10.
-16. `supabase/admin-membership-payment-hardening.sql` — hardens membership payment visibility and approval/history RPCs; requires the helper from step 10.
-17. `supabase/admin-requirements-rpc-hardening.sql` — adds the role-checked admin requirement-list RPC used by the dashboard.
-18. `supabase/verification-audit-and-security.sql` — current verification migration, including the admin-only verification audit RPC used by the dashboard. Use this current file instead of relying only on the older `verification-badges.sql`. If the older file was already applied, run this newer migration afterward.
-19. `supabase/admin-message-monitoring.sql` — admin-only, read-only RPCs for conversation lists and private RFQ/bid chat histories.
+11. `supabase/admin-role-hardening.sql` — creates `is_trusted_marketplace_admin()` and replaces legacy email-only admin policies/RPCs. Admin access now requires both the configured administrator email and `profiles.role = 'admin'`. Apply this before the dependent files.
+12. `supabase/admin-membership-review.sql` — admin-only seller membership history RPC; requires the helper from step 11.
+13. `supabase/admin-sellers.sql` — admin-only seller profile visibility; requires the helper from step 11.
+14. `supabase/admin-membership-payment-hardening.sql` — hardens membership payment visibility and approval/history RPCs; requires the helper from step 11.
+15. `supabase/admin-requirements-rpc-hardening.sql` — adds the role-checked admin requirement-list RPC used by the dashboard.
+16. `supabase/verification-audit-and-security.sql` — current verification migration, including the admin-only verification audit RPC used by the dashboard. Use this current file instead of relying only on the older `verification-badges.sql`. If the older file was already applied, run this newer migration afterward.
+17. `supabase/admin-message-monitoring.sql` — admin-only, read-only RPCs for conversation lists and private RFQ/bid chat histories.
 
 **Final marketplace policy and supporting migrations:**
 
