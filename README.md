@@ -52,8 +52,8 @@ After the base setup, apply these migrations in order if they are still missing 
 1. `supabase/enable-admin-role.sql` — allows the `admin` profile role and assigns it to the configured administrator Auth account. The administrator account must already exist and have a profile.
 2. `supabase/admin-users.sql` — account status and admin user-management functions.
 3. `supabase/complete-google-profile.sql` — securely saves the selected Google signup role and initial business details before the account starts marketplace activity.
-5. `supabase/require-complete-google-registration.sql` — prevents Google OAuth from creating an active marketplace profile until Account type, Full name, Company name and Country are completed; preserves existing complete accounts.
-6. `supabase/admin-contact-directory.sql` — initial admin-only buyer/seller email and phone directory.
+4. `supabase/require-complete-google-registration.sql` — prevents Google OAuth from creating an active marketplace profile until Account type, Full name, Company name and Country are completed; preserves existing complete accounts.
+5. `supabase/admin-contact-directory.sql` — initial admin-only buyer/seller email and phone directory.
 6. `supabase/admin-products.sql` — initial admin product review and status control.
 7. `supabase/admin-requirements.sql` — initial admin requirement management.
 8. `supabase/admin-rfqs.sql` — initial admin RFQ visibility policy.
@@ -62,13 +62,13 @@ After the base setup, apply these migrations in order if they are still missing 
 
 **Trusted-admin hardening and dependent admin features — apply after the legacy files above:**
 
-10. `supabase/admin-role-hardening.sql` — creates `is_trusted_marketplace_admin()` and replaces legacy email-only admin policies/RPCs. Admin access now requires both the configured administrator email and `profiles.role = 'admin'`. Apply this before the next three files.
-11. `supabase/admin-membership-review.sql` — admin-only seller membership history RPC; requires the helper from step 10.
-12. `supabase/admin-sellers.sql` — admin-only seller profile visibility; requires the helper from step 10.
-13. `supabase/admin-membership-payment-hardening.sql` — hardens membership payment visibility and approval/history RPCs; requires the helper from step 10.
-14. `supabase/admin-requirements-rpc-hardening.sql` — adds the role-checked admin requirement-list RPC used by the dashboard.
-15. `supabase/verification-audit-and-security.sql` — current verification migration, including the admin-only verification audit RPC used by the dashboard. Use this current file instead of relying only on the older `verification-badges.sql`. If the older file was already applied, run this newer migration afterward.
-16. `supabase/admin-message-monitoring.sql` — admin-only, read-only RPCs for conversation lists and private RFQ/bid chat histories.
+13. `supabase/admin-role-hardening.sql` — creates `is_trusted_marketplace_admin()` and replaces legacy email-only admin policies/RPCs. Admin access now requires both the configured administrator email and `profiles.role = 'admin'`. Apply this before the next three files.
+14. `supabase/admin-membership-review.sql` — admin-only seller membership history RPC; requires the helper from step 10.
+15. `supabase/admin-sellers.sql` — admin-only seller profile visibility; requires the helper from step 10.
+16. `supabase/admin-membership-payment-hardening.sql` — hardens membership payment visibility and approval/history RPCs; requires the helper from step 10.
+17. `supabase/admin-requirements-rpc-hardening.sql` — adds the role-checked admin requirement-list RPC used by the dashboard.
+18. `supabase/verification-audit-and-security.sql` — current verification migration, including the admin-only verification audit RPC used by the dashboard. Use this current file instead of relying only on the older `verification-badges.sql`. If the older file was already applied, run this newer migration afterward.
+19. `supabase/admin-message-monitoring.sql` — admin-only, read-only RPCs for conversation lists and private RFQ/bid chat histories.
 
 **Final marketplace policy and supporting migrations:**
 
