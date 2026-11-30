@@ -304,7 +304,19 @@ function scrollToDashboardHash(role){
 }
 async function loadProfile() {
   const {data,error} = await db.from("profiles").select("id,role,full_name,company_name,country,account_status,avatar_path").eq("id",currentUser.id).single();
+  if (error && error.code === "PGRST116") {
+    setStatus("Your Google identity is not registered as a marketplace account yet. Return to the registration form and complete Account type, Full name, Company name and Country before continuing.");
+    await db.auth.signOut();
+    location.href = "./#account";
+    return;
+  }
   if (error) throw new Error("Could not load your buyer/seller profile. Please check the profile table setup in Supabase. " + error.message);
+  if (data.role !== "admin" && (!String(data.full_name||"").trim() || !String(data.company_name||"").trim() || !String(data.country||"").trim())) {
+    setStatus("Your marketplace registration is incomplete. Sign in with Google again after completing Account type, Full name, Company name and Country.");
+    await db.auth.signOut();
+    location.href = "./#account";
+    return;
+  }
   currentProfile = data;
   let isVerified=false;
   try { const verification=await db.rpc("get_public_verification",{p_user_ids:[data.id]}); isVerified=!!(verification.data||[]).some(v=>v.id===data.id&&v.is_verified); } catch(_e){}
