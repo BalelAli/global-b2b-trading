@@ -34,6 +34,22 @@ The current seller dashboard offers **manual Nagad Send Money only** for members
 
 The membership prices are displayed in USD. The current instructions tell sellers to confirm the BDT amount with the administrator before sending a local payment.
 
+## Required Google OAuth provider configuration
+
+The homepage's **Continue with Google** button uses Supabase Auth OAuth and redirects users to the project dashboard. The SQL migrations alone do not enable Google sign-in. Configure both Google Cloud and Supabase before advertising this option:
+
+1. In Google Cloud, create an OAuth client with application type **Web application**.
+   - Authorized JavaScript origin: `https://balelali.github.io` (origin only; do not add the repository path).
+   - Authorized redirect URI: `https://koxsrvmzzpnzfgrufcto.supabase.co/auth/v1/callback`.
+2. In Supabase **Authentication → Providers → Google**, enable Google and enter that OAuth client ID and client secret. Keep the client secret in Supabase only; never put it in HTML, JavaScript or GitHub.
+3. In Supabase **Authentication → URL Configuration**, set:
+   - Site URL: `https://balelali.github.io/global-b2b-trading/`
+   - Additional Redirect URLs: `https://balelali.github.io/global-b2b-trading/` and `https://balelali.github.io/global-b2b-trading/dashboard.html`
+4. Apply `supabase/complete-google-profile.sql` and then `supabase/require-complete-google-registration.sql` in the migration order below. The second migration updates the Auth profile trigger so a Google identity cannot enter the marketplace until the buyer/seller profile is completed.
+5. Test both a new Google account and an existing account. For a new account, complete Account type, Full name, Company name and Country on the homepage before selecting Google sign-in. Confirm that the user returns to the dashboard with the correct marketplace role.
+
+The Google callback URI belongs in Google's **Authorized redirect URIs**; the website URLs belong in Supabase's **Site URL / Redirect URLs**. See the [Supabase redirect URL documentation](https://supabase.com/docs/guides/auth/redirect-urls).
+
 ## Database setup and migration order
 
 Open the Supabase project SQL Editor and apply only the migrations that are still missing from that project. Do not assume that a file in GitHub has already been executed in Supabase.
