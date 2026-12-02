@@ -361,7 +361,7 @@ async function loadSellerFeed() {
 async function loadBuyerFeed() {
   const root=$("buyerFeed");if(!root)return;
   root.innerHTML='<div class="empty">Loading open buyer posts…</div>';
-  const {data,error}=await db.from("buyer_requirements").select("id,title,category,description,quantity,target_price,currency,destination_country,created_at").eq("status","open").order("created_at",{ascending:false}).limit(100);
+  const {data,error}=await db.from("seller_buyer_requirement_feed").select("id,title,category,description,quantity,target_price,currency,destination_country,created_at").order("created_at",{ascending:false}).limit(100);
   if(error){root.innerHTML='<div class="empty">Could not load buyer posts: '+esc(error.message)+'</div>';return;}
   $("buyerFeedCount").textContent=data.length+" posts";
   root.innerHTML=data.length?data.map(p=>{
