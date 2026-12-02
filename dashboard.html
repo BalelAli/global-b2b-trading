@@ -280,8 +280,8 @@ $("profilePictureInput").addEventListener("change",async e=>{const file=e.target
 
 
 $("messagesBtn").addEventListener("click", () => window.top.location.href = "./messenger.html");
-$("buyerPortalBtn").addEventListener("click", () => { const target=$("sellerFeedArea"); if(target&&!target.classList.contains("hidden")){target.scrollIntoView({behavior:"smooth",block:"start"});} });
-$("sellerPortalBtn").addEventListener("click", () => { const target=$("buyerFeedArea"); if(target&&!target.classList.contains("hidden")){target.scrollIntoView({behavior:"smooth",block:"start"});} });
+$("buyerPortalBtn").addEventListener("click", () => { const target=$("buyerFeedArea"); if(target&&!target.classList.contains("hidden")){target.scrollIntoView({behavior:"smooth",block:"start"});} });
+$("sellerPortalBtn").addEventListener("click", () => { const target=$("sellerFeedArea"); if(target&&!target.classList.contains("hidden")){target.scrollIntoView({behavior:"smooth",block:"start"});} });
 $("logoutBtn").addEventListener("click", async () => {
   $("logoutBtn").disabled = true;
   const {error} = await db.auth.signOut();
@@ -350,7 +350,7 @@ async function loadSellerFeed() {
   root.innerHTML=data.length?data.map(p=>{
     const profile=profiles.get(p.seller_id);
     const own=p.seller_id===currentUser.id;
-    return '<article class="feed-post">'+feedAuthor(profile,"seller",verified.has(p.seller_id))+'<div class="feed-meta">PRODUCT LISTING · '+new Date(p.created_at).toLocaleString()+'</div><h3>'+esc(p.name)+'</h3><p class="muted">'+esc(p.category)+' · '+esc(p.country)+' · MOQ '+esc(p.min_order_qty)+'</p><p>'+esc(p.description||"No additional description.")+'</p><p><strong>'+(p.price!==null?esc(p.currency)+' '+esc(p.price)+' / unit':"Price on request")+'</strong></p><div class="feed-post-actions">'+(own?'<span class="feed-tag">Your post</span>':'<button type="button" class="secondary" data-feed-product="'+esc(p.id)+'">Request a Quote</button>')+'</div></article>';
+    return '<article class="feed-post">'+feedAuthor(profile,"seller",verified.has(p.seller_id))+'<div class="feed-meta">PRODUCT LISTING · '+new Date(p.created_at).toLocaleString()+'</div><h3>'+esc(p.name)+'</h3><p class="muted">'+esc(p.category)+' · '+esc(p.country)+' · MOQ '+esc(p.min_order_qty)+'</p><p>'+esc(p.description||"No additional description.")+'</p><p><strong>'+(p.price!==null?esc(p.currency)+' '+esc(p.price)+' / unit':"Price on request")+'</strong></p><div class="feed-post-actions">'+(own?'<span class="feed-tag">Your post</span>':(currentProfile?.role==="buyer"?'<button type="button" class="secondary" data-feed-product="'+esc(p.id)+'">Request a Quote</button>':''))+'</div></article>';
   }).join(""):'<div class="empty">No active seller posts yet. New supplier products will appear here.</div>';
   root.querySelectorAll("[data-feed-product]").forEach(btn=>btn.addEventListener("click",()=>{
     const card=document.querySelector('#marketProducts [data-product-id="'+CSS.escape(btn.dataset.feedProduct)+'"]');
@@ -373,7 +373,7 @@ async function loadBuyerFeed() {
   root.innerHTML=data.length?data.map(p=>{
     const profile=profiles.get(p.buyer_id);
     const own=p.buyer_id===currentUser.id;
-    return '<article class="feed-post">'+feedAuthor(profile,"buyer",verified.has(p.buyer_id))+'<div class="feed-meta">BUYER REQUIREMENT · '+new Date(p.created_at).toLocaleString()+'</div><h3>'+esc(p.title)+'</h3><p class="muted">'+esc(p.category)+' · Quantity '+esc(p.quantity)+' · '+esc(p.currency)+'</p><p>'+esc(p.description||"No extra specifications provided.")+'</p><p><strong>Target: '+(p.target_price!==null?esc(p.currency)+' '+esc(p.target_price)+' / unit':"Open to offers")+'</strong></p><p class="muted">Delivery destination: '+esc(p.destination_country||"To be discussed")+'</p><div class="feed-post-actions">'+(own?'<span class="feed-tag">Your post</span>':'<button type="button" class="secondary" data-feed-requirement="'+esc(p.id)+'">Send Offer / Bid</button>')+'</div></article>';
+    return '<article class="feed-post">'+feedAuthor(profile,"buyer",verified.has(p.buyer_id))+'<div class="feed-meta">BUYER REQUIREMENT · '+new Date(p.created_at).toLocaleString()+'</div><h3>'+esc(p.title)+'</h3><p class="muted">'+esc(p.category)+' · Quantity '+esc(p.quantity)+' · '+esc(p.currency)+'</p><p>'+esc(p.description||"No extra specifications provided.")+'</p><p><strong>Target: '+(p.target_price!==null?esc(p.currency)+' '+esc(p.target_price)+' / unit':"Open to offers")+'</strong></p><p class="muted">Delivery destination: '+esc(p.destination_country||"To be discussed")+'</p><div class="feed-post-actions">'+(own?'<span class="feed-tag">Your post</span>':(currentProfile?.role==="seller"?'<button type="button" class="secondary" data-feed-requirement="'+esc(p.id)+'">Send Offer / Bid</button>':''))+'</div></article>';
   }).join(""):'<div class="empty">No open buyer requirements yet. New buyer posts will appear here.</div>';
   root.querySelectorAll("[data-feed-requirement]").forEach(btn=>btn.addEventListener("click",()=>{
     const card=document.querySelector('#openRequirements [data-requirement-id="'+CSS.escape(btn.dataset.feedRequirement)+'"]');
@@ -416,6 +416,7 @@ async function loadProfile() {
     $("sellerArea").classList.remove("hidden");
     $("buyerFeedArea").classList.remove("hidden");
     $("sellerFeedArea").classList.remove("hidden");
+    $("sellerFeedArea").classList.remove("hidden");
     $("adminMembershipArea").classList.remove("hidden");
     $("adminRequirementsArea").classList.remove("hidden");
     $("adminSellersArea").classList.remove("hidden");
@@ -442,6 +443,7 @@ async function loadProfile() {
   } else if (data.role === "buyer") {
     $("buyerArea").classList.remove("hidden");
     $("sellerFeedArea").classList.remove("hidden");
+    $("buyerFeedArea").classList.remove("hidden");
     scrollToDashboardHash(data.role);
     await loadBuyerData();
     await loadMyRequirements();
