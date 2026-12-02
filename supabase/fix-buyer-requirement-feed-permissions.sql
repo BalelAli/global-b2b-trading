@@ -1,4 +1,4 @@
--- Allow active Seller accounts and Admins to read OPEN buyer requirements for the marketplace feed.
+-- Allow active Seller accounts and trusted Admins to read OPEN buyer requirements for the marketplace feed.
 -- Preserve buyer privacy: sellers cannot select buyer_id or any unlisted columns.
 -- Safe to re-run. Private bids and messages are not changed.
 
@@ -7,16 +7,14 @@ returns boolean
 language sql
 stable
 security definer
-set search_path = public
-as $$
-  select exists (
-    select 1
-    from public.profiles p
-    where p.id = auth.uid()
-      and p.role in ('seller', 'admin')
-      and coalesce(p.account_status, 'active') <> 'suspended'
-  );
-$$;
+set search_path = ''
+as $
+  select public.is_current_user_active()
+    and (
+      public.is_current_user_seller()
+      or public.is_trusted_marketplace_admin()
+    );
+$;
 
 revoke all on function public.can_view_open_buyer_requirement_feed() from public;
 grant execute on function public.can_view_open_buyer_requirement_feed() to authenticated;
