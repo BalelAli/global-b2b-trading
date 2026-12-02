@@ -269,8 +269,8 @@ $("profilePictureInput").addEventListener("change",async e=>{const file=e.target
 
 
 $("messagesBtn").addEventListener("click", () => window.top.location.href = "./messenger.html");
-$("buyerPortalBtn").addEventListener("click", () => { const target=$("buyerArea"); if(target&&!target.classList.contains("hidden")){target.scrollIntoView({behavior:"smooth",block:"start"}); $("buyerProducts").scrollIntoView({behavior:"smooth",block:"start"});} });
-$("sellerPortalBtn").addEventListener("click", () => { const target=$("sellerArea"); if(target&&!target.classList.contains("hidden")){target.scrollIntoView({behavior:"smooth",block:"start"}); $("sellerProductsCard").scrollIntoView({behavior:"smooth",block:"start"});} });
+$("buyerPortalBtn").addEventListener("click", () => { const target=$("buyerArea"); if(target&&!target.classList.contains("hidden")){target.scrollIntoView({behavior:"smooth",block:"start"});} });
+$("sellerPortalBtn").addEventListener("click", () => { const target=$("sellerArea"); if(target&&!target.classList.contains("hidden")){target.scrollIntoView({behavior:"smooth",block:"start"});} });
 $("logoutBtn").addEventListener("click", async () => {
   $("logoutBtn").disabled = true;
   const {error} = await db.auth.signOut();
@@ -331,9 +331,11 @@ async function loadProfile() {
   $("welcomeTitle").textContent = "Welcome, " + (data.full_name || data.company_name || "member");
   $("welcomeSub").textContent = data.company_name + " · " + data.country + " · " + data.role.toUpperCase() + (isVerified ? " · ✓ VERIFIED" : "");
   if (data.role === "buyer" || data.role === "seller" || data.role === "admin") { $("settings").classList.remove("hidden"); renderProfileAvatar(); }
-  if (data.role === "buyer") $("buyerPortalBtn").classList.remove("hidden");
-  if (data.role === "seller") $("sellerPortalBtn").classList.remove("hidden");
+  if (data.role === "buyer" || data.role === "admin") $("buyerPortalBtn").classList.remove("hidden");
+  if (data.role === "seller" || data.role === "admin") $("sellerPortalBtn").classList.remove("hidden");
   if (data.role === "admin") { $("adminQuickNav").classList.remove("hidden"); $("messagesBtn").classList.add("hidden");
+    $("buyerArea").classList.remove("hidden");
+    $("sellerArea").classList.remove("hidden");
     $("adminMembershipArea").classList.remove("hidden");
     $("adminRequirementsArea").classList.remove("hidden");
     $("adminSellersArea").classList.remove("hidden");
@@ -343,7 +345,7 @@ async function loadProfile() {
     $("adminVerificationArea").classList.remove("hidden");
     $("adminMessagesArea").classList.remove("hidden");
     scrollToDashboardHash(data.role);
-    await Promise.all([loadAdminMemberships(), loadAdminRequirements(), loadAdminSellers(), loadAdminUsers(), loadAdminUserAudit(), loadAdminProducts(), loadAdminRfqs(), loadAdminVerification(), loadAdminMessageMonitoring()]);
+    await Promise.all([loadAdminMemberships(), loadAdminRequirements(), loadAdminSellers(), loadAdminUsers(), loadAdminUserAudit(), loadAdminProducts(), loadAdminRfqs(), loadAdminVerification(), loadAdminMessageMonitoring(), loadBuyerData(), loadMyRequirements(), loadSellerData(), loadOpenRequirements()]);
     scrollToDashboardHash(data.role);
     return;
   }
