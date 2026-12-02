@@ -280,8 +280,8 @@ $("profilePictureInput").addEventListener("change",async e=>{const file=e.target
 
 
 $("messagesBtn").addEventListener("click", () => window.top.location.href = "./messenger.html");
-$("buyerPortalBtn").addEventListener("click", () => { const target=$("buyerFeedArea"); if(target&&!target.classList.contains("hidden")){target.scrollIntoView({behavior:"smooth",block:"start"});} });
-$("sellerPortalBtn").addEventListener("click", () => { const target=$("sellerFeedArea"); if(target&&!target.classList.contains("hidden")){target.scrollIntoView({behavior:"smooth",block:"start"});} });
+$("buyerPortalBtn").addEventListener("click", () => { const target=$("sellerFeedArea"); if(target&&!target.classList.contains("hidden")){target.scrollIntoView({behavior:"smooth",block:"start"});} });
+$("sellerPortalBtn").addEventListener("click", () => { const target=$("buyerFeedArea"); if(target&&!target.classList.contains("hidden")){target.scrollIntoView({behavior:"smooth",block:"start"});} });
 $("logoutBtn").addEventListener("click", async () => {
   $("logoutBtn").disabled = true;
   const {error} = await db.auth.signOut();
