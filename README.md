@@ -19,8 +19,8 @@ Global B2B Trading is an early-stage international B2B marketplace. The public s
 ## Current implemented features
 
 - Public homepage with buyer/seller email registration, sign-in, Google sign-in, email confirmation, password reset and resend-confirmation controls. After `complete-google-profile.sql` and `require-complete-google-registration.sql` are applied, Google registration requires complete buyer/seller details before a marketplace profile is created.
-- Buyer dashboard: browse active supplier products, send quotation requests (RFQs), exchange private RFQ messages with the relevant supplier, publish buyer requirements, review seller bids and use private bid conversations.
-- Seller dashboard: publish and manage product listings, review product RFQs, exchange private RFQ messages with the relevant buyer, browse open buyer requirements, submit bids and privately message the buyer.
+- Buyer dashboard: browse the active supplier product feed, send quotation requests (RFQs), exchange private RFQ messages with the relevant supplier, publish buyer requirements, review seller bids and use private bid conversations. Buyer accounts see supplier listings; they do not receive the seller-facing buyer-requirement feed.
+- Seller dashboard: publish and manage product listings, review product RFQs, exchange private RFQ messages with the relevant buyer, browse the privacy-safe open buyer-requirement feed, submit bids and privately message the buyer. Seller accounts do not receive the buyer-facing supplier-product feed.
 - Seller bidding and private bid messaging require an active, administrator-approved membership.
 - Seller membership plans: **$10 monthly** or **$100 yearly**.
 - Admin dashboard: review membership payments, manage buyer requirements, sellers, users and products, review RFQs, export RFQ reports and view private buyer/seller contact details. Admin Message Monitoring can review private RFQ and requirement-bid conversation participants and histories after its SQL migration is applied.
@@ -89,16 +89,18 @@ After the base setup, apply these migrations in order if they are still missing 
 **Final marketplace policy and supporting migrations:**
 
 18. `supabase/enforce-account-suspension.sql` — applies active/suspended account checks and replaces legacy permissive product, RFQ and message policies. Run after `admin-users.sql`, `dashboard.sql`, buyer-privacy and the admin policy migrations above. Re-run it after any later migration that recreates the affected product, RFQ or RFQ-message policies.
-19. `supabase/prevent-duplicate-membership-requests.sql` — adds a database trigger to prevent duplicate pending membership requests and overlapping active memberships. Run after `dashboard.sql` and `enforce-account-suspension.sql`.
-20. `supabase/profile-photos.sql` — private profile photo storage bucket, owner-only object policies and avatar RPC. If this migration was previously run while the bucket was public, re-run the updated file to make the bucket private.
-21. `supabase/lock-marketplace-identities.sql` — prevents RFQ/bid ownership and original request identity fields from being rewritten.
+19. `supabase/fix-buyer-requirement-feed-permissions.sql` — creates the seller/admin authorization helper and limits authenticated buyer-requirement reads to the commercial columns needed for the open feed. Run after `protect-buyer-privacy.sql` and `enforce-account-suspension.sql`.
+20. `supabase/create-seller-buyer-requirement-feed-view.sql` — creates the `seller_buyer_requirement_feed` view used by the Seller Portal Buyer Feed. It exposes open requirement details but not `buyer_id` or buyer contact fields. Run immediately after step 19.
+21. `supabase/prevent-duplicate-membership-requests.sql` — adds a database trigger to prevent duplicate pending membership requests and overlapping active memberships. Run after `dashboard.sql` and `enforce-account-suspension.sql`.
+22. `supabase/profile-photos.sql` — private profile photo storage bucket, owner-only object policies and avatar RPC. If this migration was previously run while the bucket was public, re-run the updated file to make the bucket private.
+23. `supabase/lock-marketplace-identities.sql` — prevents RFQ/bid ownership and original request identity fields from being rewritten.
 
 The migrations above are source files only until they are run in the correct Supabase project. Do not assume that a file in GitHub has already been executed in Supabase.
-**Important re-run warning:** Do not re-run `schema.sql` on an existing database. Although `dashboard.sql` uses `IF NOT EXISTS`, it recreates baseline policies without the later membership and suspension restrictions. If you must re-run `dashboard.sql`, immediately re-run the current `enforce-account-suspension.sql` afterward. Do not leave `dashboard.sql` as the last policy migration.
+**Important re-run warning:** Do not re-run `schema.sql` on an existing database. Although `dashboard.sql` uses `IF NOT EXISTS`, it recreates baseline policies and grants. If you must re-run `dashboard.sql` on an existing project, do not stop after `enforce-account-suspension.sql`: re-apply `protect-buyer-privacy.sql`, the dependent admin-hardening migrations in the order above, `enforce-account-suspension.sql`, and then the two seller-feed migrations in steps 19–20. This restores the column-level buyer privacy grants as well as the current policies. Do not leave `dashboard.sql` as the last policy/grant migration.
 
 **Important admin-hardening order:** The legacy files `admin-users.sql`, `admin-contact-directory.sql`, `admin-products.sql`, `admin-requirements.sql`, `admin-rfqs.sql` and `admin_rfq_export.sql` install initial admin policies/RPCs. Run `admin-role-hardening.sql` after those files. If any of those legacy files is run again later, re-run `admin-role-hardening.sql` afterward; then re-run the helper-dependent files `admin-membership-review.sql`, `admin-sellers.sql` and `admin-membership-payment-hardening.sql` as needed. Do not run helper-dependent files before `admin-role-hardening.sql`.
 
-**Important policy ordering rule:** `enforce-account-suspension.sql` is the final policy-hardening step for products, RFQs and RFQ messages. Do not run an older policy-creation script after it unless you then re-run this enforcement migration. GitHub commits do not execute SQL in Supabase; each required migration must still be applied in the Supabase SQL Editor. Apply only missing migrations in the documented order; do not run every file blindly or run a data-repair script unless the specific issue exists.
+**Important policy ordering rule:** `enforce-account-suspension.sql` is the final policy-hardening step for products, RFQs and RFQ messages. The seller requirement-feed permission migration and its view must then be applied in steps 19–20. Do not run an older policy-creation or grant script after these privacy migrations without restoring the documented sequence. GitHub commits do not execute SQL in Supabase; each required migration must still be applied in the SQL Editor. Apply only missing migrations in order; do not run every file blindly or run a data-repair script unless the specific issue exists.
 
 **RFQ role-check update:** On an existing Supabase project, re-run the current `enforce-account-suspension.sql` from this repository to apply the buyer-role checks for RFQ creation and private RFQ conversations. This migration is safe to re-run and does not change existing marketplace records. Do not re-run `dashboard.sql` on an existing database.
 
@@ -114,7 +116,7 @@ The migrations above are source files only until they are run in the correct Sup
 
 ## Privacy and security model
 
-- Buyer identity fields are intended to remain hidden from seller-facing requirement/RFQ queries; the admin has separate privileged reporting functions.
+- Buyer identity fields are intended to remain hidden from seller-facing requirement/RFQ queries. The seller requirement-feed view exposes commercial requirement fields only and omits `buyer_id`; the admin has separate privileged reporting functions.
 - Requirement bids and their private messages are scoped to the requirement owner and the bidding seller. Buyer-side RFQ creation and RFQ chat require a buyer profile; seller-side RFQ chat requires the relevant seller profile and an active membership.
 - RFQs are scoped to the buyer and the seller who owns the relevant product.
 - Seller payment references are visible to the seller who submitted them and the administrator, not to public directories.
