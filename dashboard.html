@@ -55,6 +55,10 @@ textarea{min-height:88px;resize:vertical}
 #adminMessageConversations:focus-visible,#adminMessageHistory:focus-visible{outline:3px solid #7bb8df;outline-offset:2px;border-radius:8px}
 
 @media(max-width:600px){#adminQuickNav:not(.hidden){gap:6px;margin-bottom:16px}#adminQuickNav button{padding:7px 9px;font-size:12px;line-height:1.35;border-radius:8px}#adminMessageConversations{max-height:45vh}#adminMessageHistory{max-height:50vh}.formgrid{grid-template-columns:1fr}header{padding:12px 16px}header>div{display:flex;flex-wrap:wrap;align-items:center;gap:7px}header>div button{padding:9px 11px;font-size:13px}.welcome{padding:24px 21px;border-radius:14px}main{margin:20px auto;padding:0 14px 32px}.card{padding:17px}.grid{grid-template-columns:1fr}}
+
+ .portal-feed-card{padding:22px}.feed-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}.feed-kicker{font-size:10px;letter-spacing:1.5px;font-weight:900;color:#3988bf}.feed-heading h2{margin:3px 0 2px;font-size:23px}.feed-heading p{margin:0}.feed-count{white-space:nowrap;background:#eef6fc;color:#1769aa;border:1px solid #d8e6f1;padding:6px 10px;border-radius:30px;font-size:12px;font-weight:800}.portal-feed{display:grid;gap:14px}.feed-post{border:1px solid #dce7f0;border-radius:14px;padding:17px;background:linear-gradient(180deg,#fff,#fbfdff);box-shadow:0 5px 16px rgba(16,42,67,.045)}.feed-author{display:flex;align-items:center;gap:10px;margin-bottom:12px}.feed-avatar{width:42px;height:42px;flex:0 0 42px;border-radius:50%;display:grid;place-items:center;background:#eaf2f9;color:#1769aa;font-weight:900}.feed-author strong{display:block;color:#102a43}.feed-author small{display:block;color:#627d98}.feed-post h3{font-size:18px;margin:5px 0}.feed-post p{margin:7px 0}.feed-post-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}.feed-post-actions button{padding:9px 13px}.feed-post .feed-meta{font-size:12px;color:#627d98}.feed-tag{display:inline-block;background:#e8f5ef;color:#116443;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:800}
+ @media(max-width:600px){.feed-post{padding:14px}.feed-heading{align-items:center}.feed-heading h2{font-size:20px}}
+
 </style>
   <link rel="stylesheet" href="./assets/dashboard-scenery.css?v=1">
 </head>
@@ -186,6 +190,13 @@ textarea{min-height:88px;resize:vertical}
       </form>
     </article>
   </section>
+
+   <section id="sellerFeedArea" class="hidden">
+     <article class="card portal-feed-card"><div class="feed-heading"><div><span class="feed-kicker">GLOBAL SUPPLIER NETWORK</span><h2>🏭 Seller Feed</h2><p class="muted">Latest active products posted by sellers across Global B2B Trading.</p></div><span class="feed-count" id="sellerFeedCount">0 posts</span></div><div id="sellerFeed" class="portal-feed"><div class="empty">Loading seller posts…</div></div></article>
+   </section>
+   <section id="buyerFeedArea" class="hidden">
+     <article class="card portal-feed-card"><div class="feed-heading"><div><span class="feed-kicker">GLOBAL BUYER NETWORK</span><h2>🛒 Buyer Feed</h2><p class="muted">Latest open requirements posted by buyers across Global B2B Trading.</p></div><span class="feed-count" id="buyerFeedCount">0 posts</span></div><div id="buyerFeed" class="portal-feed"><div class="empty">Loading buyer posts…</div></div></article>
+   </section>
   <section id="sellerArea" class="hidden">
     <div class="grid">
       <article class="card">
@@ -269,8 +280,8 @@ $("profilePictureInput").addEventListener("change",async e=>{const file=e.target
 
 
 $("messagesBtn").addEventListener("click", () => window.top.location.href = "./messenger.html");
-$("buyerPortalBtn").addEventListener("click", () => { const target=$("buyerArea"); if(target&&!target.classList.contains("hidden")){target.scrollIntoView({behavior:"smooth",block:"start"});} });
-$("sellerPortalBtn").addEventListener("click", () => { const target=$("sellerArea"); if(target&&!target.classList.contains("hidden")){target.scrollIntoView({behavior:"smooth",block:"start"});} });
+$("buyerPortalBtn").addEventListener("click", () => { const target=$("buyerFeedArea"); if(target&&!target.classList.contains("hidden")){target.scrollIntoView({behavior:"smooth",block:"start"});} });
+$("sellerPortalBtn").addEventListener("click", () => { const target=$("sellerFeedArea"); if(target&&!target.classList.contains("hidden")){target.scrollIntoView({behavior:"smooth",block:"start"});} });
 $("logoutBtn").addEventListener("click", async () => {
   $("logoutBtn").disabled = true;
   const {error} = await db.auth.signOut();
@@ -304,6 +315,73 @@ function scrollToDashboardHash(role){
   setTimeout(scrollTarget,300);
   setTimeout(scrollTarget,900);
 }
+
+async function loadPublicFeedProfiles(ids, role) {
+  const unique=[...new Set((ids||[]).filter(Boolean))];
+  if(!unique.length)return new Map();
+  try {
+    const {data,error}=await db.from("profiles").select("id,role,full_name,company_name,country").in("id",unique);
+    if(error)throw error;
+    return new Map((data||[]).filter(p=>p.role===role).map(p=>[p.id,p]));
+  } catch(error) {
+    console.warn("Public feed profile details are not available under current profile privacy rules:",error);
+    return new Map();
+  }
+}
+function feedAuthor(profile, role, verified) {
+  const name=profile?.full_name||profile?.company_name||(role==="buyer"?"Buyer member":"Seller member");
+  const company=profile?.company_name&&profile.company_name!==name?profile.company_name:"";
+  const country=profile?.country||"";
+  const initials=String(name).trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase()|| (role==="buyer"?"B":"S");
+  return '<div class="feed-author"><div class="feed-avatar">'+esc(initials)+'</div><div><strong>'+esc(name)+(verified?' <span class="feed-tag">✓ VERIFIED</span>':'')+'</strong><small>'+esc([company,country].filter(Boolean).join(" · ")||(role==="buyer"?"Buyer account":"Supplier account"))+'</small></div></div>';
+}
+async function loadSellerFeed() {
+  const root=$("sellerFeed");if(!root)return;
+  root.innerHTML='<div class="empty">Loading active seller posts…</div>';
+  const {data,error}=await db.from("products").select("id,seller_id,name,category,description,min_order_qty,price,currency,country,created_at").eq("status","active").order("created_at",{ascending:false}).limit(100);
+  if(error){root.innerHTML='<div class="empty">Could not load seller posts: '+esc(error.message)+'</div>';return;}
+  const ids=[...new Set(data.map(p=>p.seller_id))];
+  const [profiles,verification]=await Promise.all([
+    loadPublicFeedProfiles(ids,"seller"),
+    db.rpc("get_public_verification",{p_user_ids:ids})
+  ]);
+  const verified=new Set((verification.data||[]).filter(v=>v.is_verified&&v.role==="seller").map(v=>v.id));
+  $("sellerFeedCount").textContent=data.length+" posts";
+  root.innerHTML=data.length?data.map(p=>{
+    const profile=profiles.get(p.seller_id);
+    const own=p.seller_id===currentUser.id;
+    return '<article class="feed-post">'+feedAuthor(profile,"seller",verified.has(p.seller_id))+'<div class="feed-meta">PRODUCT LISTING · '+new Date(p.created_at).toLocaleString()+'</div><h3>'+esc(p.name)+'</h3><p class="muted">'+esc(p.category)+' · '+esc(p.country)+' · MOQ '+esc(p.min_order_qty)+'</p><p>'+esc(p.description||"No additional description.")+'</p><p><strong>'+(p.price!==null?esc(p.currency)+' '+esc(p.price)+' / unit':"Price on request")+'</strong></p><div class="feed-post-actions">'+(own?'<span class="feed-tag">Your post</span>':'<button type="button" class="secondary" data-feed-product="'+esc(p.id)+'">Request a Quote</button>')+'</div></article>';
+  }).join(""):'<div class="empty">No active seller posts yet. New supplier products will appear here.</div>';
+  root.querySelectorAll("[data-feed-product]").forEach(btn=>btn.addEventListener("click",()=>{
+    const card=document.querySelector('#marketProducts [data-product-id="'+CSS.escape(btn.dataset.feedProduct)+'"]');
+    if(card){card.scrollIntoView({behavior:"smooth",block:"center"});card.querySelector("form")?.scrollIntoView({behavior:"smooth",block:"center"});}
+    else setStatus("Open the Buyer Portal product directory to request a quote.");
+  }));
+}
+async function loadBuyerFeed() {
+  const root=$("buyerFeed");if(!root)return;
+  root.innerHTML='<div class="empty">Loading open buyer posts…</div>';
+  const {data,error}=await db.from("buyer_requirements").select("id,buyer_id,title,category,description,quantity,target_price,currency,destination_country,created_at").eq("status","open").order("created_at",{ascending:false}).limit(100);
+  if(error){root.innerHTML='<div class="empty">Could not load buyer posts: '+esc(error.message)+'</div>';return;}
+  const ids=[...new Set(data.map(p=>p.buyer_id))];
+  const [profiles,verification]=await Promise.all([
+    loadPublicFeedProfiles(ids,"buyer"),
+    db.rpc("get_public_verification",{p_user_ids:ids})
+  ]);
+  const verified=new Set((verification.data||[]).filter(v=>v.is_verified&&v.role==="buyer").map(v=>v.id));
+  $("buyerFeedCount").textContent=data.length+" posts";
+  root.innerHTML=data.length?data.map(p=>{
+    const profile=profiles.get(p.buyer_id);
+    const own=p.buyer_id===currentUser.id;
+    return '<article class="feed-post">'+feedAuthor(profile,"buyer",verified.has(p.buyer_id))+'<div class="feed-meta">BUYER REQUIREMENT · '+new Date(p.created_at).toLocaleString()+'</div><h3>'+esc(p.title)+'</h3><p class="muted">'+esc(p.category)+' · Quantity '+esc(p.quantity)+' · '+esc(p.currency)+'</p><p>'+esc(p.description||"No extra specifications provided.")+'</p><p><strong>Target: '+(p.target_price!==null?esc(p.currency)+' '+esc(p.target_price)+' / unit':"Open to offers")+'</strong></p><p class="muted">Delivery destination: '+esc(p.destination_country||"To be discussed")+'</p><div class="feed-post-actions">'+(own?'<span class="feed-tag">Your post</span>':'<button type="button" class="secondary" data-feed-requirement="'+esc(p.id)+'">Send Offer / Bid</button>')+'</div></article>';
+  }).join(""):'<div class="empty">No open buyer requirements yet. New buyer posts will appear here.</div>';
+  root.querySelectorAll("[data-feed-requirement]").forEach(btn=>btn.addEventListener("click",()=>{
+    const card=document.querySelector('#openRequirements [data-requirement-id="'+CSS.escape(btn.dataset.feedRequirement)+'"]');
+    if(card){card.scrollIntoView({behavior:"smooth",block:"center"});card.querySelector("form")?.scrollIntoView({behavior:"smooth",block:"center"});}
+    else setStatus("Open the Seller Portal buyer requirement directory to submit a bid.");
+  }));
+}
+
 async function loadProfile() {
   const {data,error} = await db.from("profiles").select("id,role,full_name,company_name,country,account_status,avatar_path").eq("id",currentUser.id).single();
   if (error && error.code === "PGRST116") {
@@ -336,6 +414,8 @@ async function loadProfile() {
   if (data.role === "admin") { $("adminQuickNav").classList.remove("hidden"); $("messagesBtn").classList.add("hidden");
     $("buyerArea").classList.remove("hidden");
     $("sellerArea").classList.remove("hidden");
+    $("buyerFeedArea").classList.remove("hidden");
+    $("sellerFeedArea").classList.remove("hidden");
     $("adminMembershipArea").classList.remove("hidden");
     $("adminRequirementsArea").classList.remove("hidden");
     $("adminSellersArea").classList.remove("hidden");
@@ -345,23 +425,27 @@ async function loadProfile() {
     $("adminVerificationArea").classList.remove("hidden");
     $("adminMessagesArea").classList.remove("hidden");
     scrollToDashboardHash(data.role);
-    await Promise.all([loadAdminMemberships(), loadAdminRequirements(), loadAdminSellers(), loadAdminUsers(), loadAdminUserAudit(), loadAdminProducts(), loadAdminRfqs(), loadAdminVerification(), loadAdminMessageMonitoring(), loadBuyerData(), loadMyRequirements(), loadSellerData(), loadOpenRequirements()]);
+    await Promise.all([loadAdminMemberships(), loadAdminRequirements(), loadAdminSellers(), loadAdminUsers(), loadAdminUserAudit(), loadAdminProducts(), loadAdminRfqs(), loadAdminVerification(), loadAdminMessageMonitoring(), loadBuyerData(), loadMyRequirements(), loadSellerData(), loadOpenRequirements(), loadSellerFeed(), loadBuyerFeed()]);
     scrollToDashboardHash(data.role);
     return;
   }
   if (data.role === "seller") {
     $("sellerArea").classList.remove("hidden");
+    $("buyerFeedArea").classList.remove("hidden");
     $("sellerMembershipArea").classList.remove("hidden");
     scrollToDashboardHash(data.role);
     await loadSellerMembership();
     await loadSellerData();
     await loadOpenRequirements();
+    await loadBuyerFeed();
     scrollToDashboardHash(data.role);
   } else if (data.role === "buyer") {
     $("buyerArea").classList.remove("hidden");
+    $("sellerFeedArea").classList.remove("hidden");
     scrollToDashboardHash(data.role);
     await loadBuyerData();
     await loadMyRequirements();
+    await loadSellerFeed();
     scrollToDashboardHash(data.role);
   } else {
     throw new Error("This account has an unsupported marketplace role.");
@@ -835,7 +919,7 @@ async function loadBuyerData() {
   let verifiedSellerIds=new Set();
   try { const verification=await db.rpc("get_public_verification",{p_user_ids:[...new Set((products.data||[]).map(p=>p.seller_id))]}); verifiedSellerIds=new Set((verification.data||[]).filter(v=>v.is_verified&&v.role==="seller").map(v=>v.id)); } catch(_e){}
   $("marketProducts").innerHTML = products.data.length ? products.data.map(p =>
-    '<div class="product" data-search="'+esc([p.name,p.category,p.description].join(" "))+'" data-country="'+esc(p.country)+'"><h3>'+esc(p.name)+(verifiedSellerIds.has(p.seller_id)?' <span class="pill" style="background:#e5f7ee;color:#137447">✓ VERIFIED SELLER</span>':'')+'</h3><p class="muted">'+esc(p.category)+' · '+esc(p.country)+' · MOQ '+esc(p.min_order_qty)+'</p><p>'+esc(p.description)+'</p><p><strong>'+(p.price ? esc(p.currency)+' '+esc(p.price)+' / unit' : 'Price on request')+'</strong></p><form class="rfqForm" data-product="'+esc(p.id)+'"><div class="formgrid"><div><label>Quantity</label><input name="quantity" type="number" min="1" required placeholder="Required quantity"></div><div><label>Target unit price (optional)</label><input name="target_price" type="number" min="0" step="0.01" placeholder="Your target price"></div></div><label>Message to seller</label><textarea name="message" maxlength="1000" placeholder="Share your specifications or delivery requirements"></textarea><button type="submit">Request a quote</button></form></div>'
+    '<div class="product" data-product-id="'+esc(p.id)+'" data-search="'+esc([p.name,p.category,p.description].join(" "))+'" data-country="'+esc(p.country)+'"><h3>'+esc(p.name)+(verifiedSellerIds.has(p.seller_id)?' <span class="pill" style="background:#e5f7ee;color:#137447">✓ VERIFIED SELLER</span>':'')+'</h3><p class="muted">'+esc(p.category)+' · '+esc(p.country)+' · MOQ '+esc(p.min_order_qty)+'</p><p>'+esc(p.description)+'</p><p><strong>'+(p.price ? esc(p.currency)+' '+esc(p.price)+' / unit' : 'Price on request')+'</strong></p><form class="rfqForm" data-product="'+esc(p.id)+'"><div class="formgrid"><div><label>Quantity</label><input name="quantity" type="number" min="1" required placeholder="Required quantity"></div><div><label>Target unit price (optional)</label><input name="target_price" type="number" min="0" step="0.01" placeholder="Your target price"></div></div><label>Message to seller</label><textarea name="message" maxlength="1000" placeholder="Share your specifications or delivery requirements"></textarea><button type="submit">Request a quote</button></form></div>'
   ).join("") : '<div class="empty">No products have been listed yet. Please check again later.</div>';
   $("buyerRfqs").innerHTML = rfqs.data.length ? rfqs.data.map(r =>
     '<div class="product"><strong>'+esc(r.products?.name || "Product")+'</strong><p>Quantity: '+esc(r.quantity)+' · Status: '+esc(r.status)+'</p><p>Target price: '+(r.target_price !== null ? esc(r.products?.currency || "USD")+' '+esc(r.target_price)+' / unit' : 'Not specified')+'</p><p class="muted">'+esc(r.message || "No additional message")+'</p>'+(r.seller_reply ? '<div style="margin-top:12px;padding:13px;border-left:3px solid #1769aa;background:#eef6fc;border-radius:8px"><strong>Seller reply</strong><p>'+esc(r.seller_reply)+'</p>'+(r.seller_replied_at ? '<p class="muted">'+new Date(r.seller_replied_at).toLocaleString()+'</p>' : '')+'</div>' : '<p class="muted">Waiting for the seller\'s reply.</p>')+'<div class="rfqChat" data-rfq-id="'+esc(r.id)+'">Loading private conversation…</div></div>'
@@ -910,7 +994,7 @@ async function loadOpenRequirements() {
   const renderRequirements=()=>{
     const chosen=$("sellerRequirementCategory").value;
     const rows=data.filter(r=>!chosen||requirementCategory(r.category)===chosen);
-    $("openRequirements").innerHTML=rows.length?rows.map(r=>'<div class="product" data-category="'+esc(requirementCategory(r.category))+'"><h3>'+esc(r.title)+(verifiedRequirementIds.has(r.id)?' <span class="pill" style="background:#e5f7ee;color:#137447">✓ VERIFIED BUYER</span>':'')+'</h3><p class="muted">'+esc(requirementCategory(r.category))+' · Quantity '+esc(r.quantity)+' · '+esc(r.currency)+'</p><p>'+esc(r.description||"No extra specifications")+'</p><p>Target price: '+(r.target_price!==null?esc(r.currency)+' '+esc(r.target_price)+' / unit':"Open to offers")+'</p><p class="muted">Delivery: '+esc(r.destination_country||"To be discussed")+' · Posted '+new Date(r.created_at).toLocaleString()+'</p><form class="bidForm" data-requirement="'+esc(r.id)+'" data-currency="'+esc(r.currency)+'"><div class="formgrid"><div><label>Your unit price ('+esc(r.currency)+')</label><input name="price" type="number" min="0" step="0.01" required placeholder="Your offer"></div><div><label>Minimum order quantity (optional)</label><input name="min_order_qty" type="number" min="1" placeholder="MOQ"></div></div><div class="formgrid"><div><label>Lead time in days (optional)</label><input name="lead_time_days" type="number" min="1" placeholder="e.g. 20"></div><div><label>Message to buyer</label><input name="message" maxlength="1000" placeholder="Quality, terms, delivery…"></div></div><button type="submit" '+(membershipActive?'':'disabled title="Active seller membership required"')+'>Submit bid</button>'+(membershipActive?'':'<p class="muted">Activate a seller membership above to submit a bid.</p>')+'</form>'+(r.ownBid?'<p class="muted">Your current bid: '+esc(r.ownBid.currency)+' '+esc(r.ownBid.price)+' / unit</p><div class="bidChat" data-bid-id="'+esc(r.ownBid.id)+'">Loading private conversation…</div>':'')+'</div>').join(""):'<div class="empty">No open requirements in this category.</div>';
+    $("openRequirements").innerHTML=rows.length?rows.map(r=>'<div class="product" data-requirement-id="'+esc(r.id)+'" data-category="'+esc(requirementCategory(r.category))+'"><h3>'+esc(r.title)+(verifiedRequirementIds.has(r.id)?' <span class="pill" style="background:#e5f7ee;color:#137447">✓ VERIFIED BUYER</span>':'')+'</h3><p class="muted">'+esc(requirementCategory(r.category))+' · Quantity '+esc(r.quantity)+' · '+esc(r.currency)+'</p><p>'+esc(r.description||"No extra specifications")+'</p><p>Target price: '+(r.target_price!==null?esc(r.currency)+' '+esc(r.target_price)+' / unit':"Open to offers")+'</p><p class="muted">Delivery: '+esc(r.destination_country||"To be discussed")+' · Posted '+new Date(r.created_at).toLocaleString()+'</p><form class="bidForm" data-requirement="'+esc(r.id)+'" data-currency="'+esc(r.currency)+'"><div class="formgrid"><div><label>Your unit price ('+esc(r.currency)+')</label><input name="price" type="number" min="0" step="0.01" required placeholder="Your offer"></div><div><label>Minimum order quantity (optional)</label><input name="min_order_qty" type="number" min="1" placeholder="MOQ"></div></div><div class="formgrid"><div><label>Lead time in days (optional)</label><input name="lead_time_days" type="number" min="1" placeholder="e.g. 20"></div><div><label>Message to buyer</label><input name="message" maxlength="1000" placeholder="Quality, terms, delivery…"></div></div><button type="submit" '+(membershipActive?'':'disabled title="Active seller membership required"')+'>Submit bid</button>'+(membershipActive?'':'<p class="muted">Activate a seller membership above to submit a bid.</p>')+'</form>'+(r.ownBid?'<p class="muted">Your current bid: '+esc(r.ownBid.currency)+' '+esc(r.ownBid.price)+' / unit</p><div class="bidChat" data-bid-id="'+esc(r.ownBid.id)+'">Loading private conversation…</div>':'')+'</div>').join(""):'<div class="empty">No open requirements in this category.</div>';
     loadBidChats($("openRequirements"));
     $("openRequirements").querySelectorAll(".bidForm").forEach(form=>form.addEventListener("submit",async e=>{
       e.preventDefault();const fd=new FormData(form),btn=form.querySelector("button");btn.disabled=true;
