@@ -60,7 +60,7 @@ textarea{min-height:88px;resize:vertical}
 </head>
 <body>
 <canvas id="dashboardScenery" aria-hidden="true"></canvas>
-<header id="top"><a class="brand" href="./index.html" aria-label="Global B2B Trading home"><img src="./assets/global-b2b-trading-logo.svg" alt="Global B2B Trading"></a><div><button class="secondary header-home-link" type="button" id="headerHomeBtn" onclick="window.location.href='./index.html'">Home</button> <button class="secondary" id="messagesBtn" type="button">✉ Messages</button> <button id="logoutBtn" type="button">Sign out</button></div></header>
+<header id="top"><a class="brand" href="./index.html" aria-label="Global B2B Trading home"><img src="./assets/global-b2b-trading-logo.svg" alt="Global B2B Trading"></a><div><button class="secondary header-home-link" type="button" id="headerHomeBtn" onclick="window.location.href='./index.html'">Home</button> <button class="secondary hidden" id="buyerPortalBtn" type="button">🛒 Buyer Portal</button> <button class="secondary hidden" id="sellerPortalBtn" type="button">🏭 Seller Portal</button> <button class="secondary" id="messagesBtn" type="button">✉ Messages</button> <button id="logoutBtn" type="button">Sign out</button></div></header>
 <main>
   <div class="welcome"><h1 id="welcomeTitle">Your dashboard</h1><p id="welcomeSub">Loading your account…</p><div id="settings" class="profile-tools hidden"><div id="profileAvatar" class="profile-avatar" aria-label="Profile picture"></div><div><button type="button" id="profileUploadBtn" class="profile-upload-btn">📷 Change profile picture</button><input type="file" id="profilePictureInput" accept="image/jpeg,image/png,image/webp"><p class="muted">JPG, PNG or WebP · Maximum 2 MB</p></div></div></div>
   <div id="pageStatus" class="status" role="status" aria-live="polite"></div>
@@ -269,6 +269,8 @@ $("profilePictureInput").addEventListener("change",async e=>{const file=e.target
 
 
 $("messagesBtn").addEventListener("click", () => window.top.location.href = "./messenger.html");
+$("buyerPortalBtn").addEventListener("click", () => { const target=$("buyerArea"); if(target&&!target.classList.contains("hidden")){target.scrollIntoView({behavior:"smooth",block:"start"}); $("buyerProducts").scrollIntoView({behavior:"smooth",block:"start"});} });
+$("sellerPortalBtn").addEventListener("click", () => { const target=$("sellerArea"); if(target&&!target.classList.contains("hidden")){target.scrollIntoView({behavior:"smooth",block:"start"}); $("sellerProductsCard").scrollIntoView({behavior:"smooth",block:"start"});} });
 $("logoutBtn").addEventListener("click", async () => {
   $("logoutBtn").disabled = true;
   const {error} = await db.auth.signOut();
@@ -329,6 +331,8 @@ async function loadProfile() {
   $("welcomeTitle").textContent = "Welcome, " + (data.full_name || data.company_name || "member");
   $("welcomeSub").textContent = data.company_name + " · " + data.country + " · " + data.role.toUpperCase() + (isVerified ? " · ✓ VERIFIED" : "");
   if (data.role === "buyer" || data.role === "seller" || data.role === "admin") { $("settings").classList.remove("hidden"); renderProfileAvatar(); }
+  if (data.role === "buyer") $("buyerPortalBtn").classList.remove("hidden");
+  if (data.role === "seller") $("sellerPortalBtn").classList.remove("hidden");
   if (data.role === "admin") { $("adminQuickNav").classList.remove("hidden"); $("messagesBtn").classList.add("hidden");
     $("adminMembershipArea").classList.remove("hidden");
     $("adminRequirementsArea").classList.remove("hidden");
