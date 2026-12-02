@@ -338,7 +338,7 @@ function feedAuthor(profile, role, verified) {
 async function loadSellerFeed() {
   const root=$("sellerFeed");if(!root)return;
   root.innerHTML='<div class="empty">Loading active seller posts…</div>';
-  const {data,error}=await db.from("products").select("id,seller_id,name,category,description,min_order_qty,price,currency,country,created_at").eq("status","active").order("created_at",{ascending:false}).limit(100);
+  const {data,error}=await db.from("products").select("id,seller_id,name,category,description,min_order_qty,price,currency,country,created_at").eq("status","active").order("created_at",{ascending:false});
   if(error){root.innerHTML='<div class="empty">Could not load seller posts: '+esc(error.message)+'</div>';return;}
   const ids=[...new Set(data.map(p=>p.seller_id))];
   const [profiles,verification]=await Promise.all([
