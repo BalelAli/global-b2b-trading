@@ -280,8 +280,8 @@ $("profilePictureInput").addEventListener("change",async e=>{const file=e.target
 
 
 $("messagesBtn").addEventListener("click", () => window.top.location.href = "./messenger.html");
-$("buyerPortalBtn").addEventListener("click", () => { const target=$("buyerFeedArea"); if(target&&!target.classList.contains("hidden")){target.scrollIntoView({behavior:"smooth",block:"start"});} });
-$("sellerPortalBtn").addEventListener("click", () => { const target=$("sellerFeedArea"); if(target&&!target.classList.contains("hidden")){target.scrollIntoView({behavior:"smooth",block:"start"});} });
+$("buyerPortalBtn").addEventListener("click", () => { const target=$("buyerArea"); if(target&&!target.classList.contains("hidden")){target.scrollIntoView({behavior:"smooth",block:"start"});} });
+$("sellerPortalBtn").addEventListener("click", () => { const target=$("sellerArea"); if(target&&!target.classList.contains("hidden")){target.scrollIntoView({behavior:"smooth",block:"start"});} });
 $("logoutBtn").addEventListener("click", async () => {
   $("logoutBtn").disabled = true;
   const {error} = await db.auth.signOut();
@@ -408,7 +408,6 @@ async function loadProfile() {
     $("sellerArea").classList.remove("hidden");
     $("buyerFeedArea").classList.remove("hidden");
     $("sellerFeedArea").classList.remove("hidden");
-    $("sellerFeedArea").classList.remove("hidden");
     $("adminMembershipArea").classList.remove("hidden");
     $("adminRequirementsArea").classList.remove("hidden");
     $("adminSellersArea").classList.remove("hidden");
@@ -435,7 +434,6 @@ async function loadProfile() {
   } else if (data.role === "buyer") {
     $("buyerArea").classList.remove("hidden");
     $("sellerFeedArea").classList.remove("hidden");
-    $("buyerFeedArea").classList.remove("hidden");
     scrollToDashboardHash(data.role);
     await loadBuyerData();
     await loadMyRequirements();
