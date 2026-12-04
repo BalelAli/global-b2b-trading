@@ -129,7 +129,7 @@ These rules have been reviewed in the repository source. They still require live
 
 ## Known launch limitations
 
-- The public About, Contact, Terms and Privacy pages are now published and linked from the homepage footer and sitemap. However, the Contact page does not yet provide a public support email, telephone number or contact form; a real, reachable support channel still needs to be supplied.
+- The public About, Contact, Terms and Privacy pages are published and linked from the homepage footer and sitemap. The Contact page publishes `balelali953@gmail.com` as the administrator support email; the operator must keep this mailbox monitored and reachable.
 - The Privacy and Terms pages are general disclosures, not jurisdiction-specific legal advice. The legal operator name and applicable jurisdiction are not identified on the pages. The operator must confirm those details and arrange appropriate review before relying on them for a commercial launch.
 - A fixed data-retention/deletion process and a definite membership cancellation/refund policy are not yet published. Sellers should obtain written confirmation of membership duration, cancellation and refund terms before sending a Nagad payment.
 - PayPal is not available in the current seller payment form; there is no connected PayPal checkout.
