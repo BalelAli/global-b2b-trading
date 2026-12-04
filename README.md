@@ -22,7 +22,7 @@ Global B2B Trading is an early-stage international B2B marketplace. The public s
 - Buyer dashboard: browse the active supplier product feed, send quotation requests (RFQs), exchange private RFQ messages with the relevant supplier, publish buyer requirements, review seller bids and use private bid conversations. Buyer accounts see supplier listings; they do not receive the seller-facing buyer-requirement feed.
 - Seller dashboard: publish and manage product listings, review product RFQs, exchange private RFQ messages with the relevant buyer, browse the privacy-safe open buyer-requirement feed, submit bids and privately message the buyer. Seller accounts do not receive the buyer-facing supplier-product feed.
 - Seller bidding and private bid messaging require an active, administrator-approved membership.
-- Seller membership plans: **$10 monthly** or **$100 yearly**.
+- Seller membership plans: **$9 monthly** or **$99 yearly**.
 - Admin dashboard: review membership payments, manage buyer requirements, sellers, users and products, review RFQs, export RFQ reports and view private buyer/seller contact details. Admin Message Monitoring can review private RFQ and requirement-bid conversation participants and histories after its SQL migration is applied.
 - Profile photo upload for signed-in marketplace users (JPG, PNG or WebP; maximum 2 MB). Uploaded photos are stored in a private bucket and displayed to their owner with short-lived signed URLs.
 
@@ -94,6 +94,7 @@ After the base setup, apply these migrations in order if they are still missing 
 21. `supabase/prevent-duplicate-membership-requests.sql` — adds a database trigger to prevent duplicate pending membership requests and overlapping active memberships. Run after `dashboard.sql` and `enforce-account-suspension.sql`.
 22. `supabase/profile-photos.sql` — private profile photo storage bucket, owner-only object policies and avatar RPC. If this migration was previously run while the bucket was public, re-run the updated file to make the bucket private.
 23. `supabase/lock-marketplace-identities.sql` — prevents RFQ/bid ownership and original request identity fields from being rewritten.
+24. `supabase/update-seller-membership-pricing.sql` — updates the seller payment-submission policy to accept the current $9 monthly / $99 yearly prices. Run after `dashboard.sql` and any later migration that recreates the seller membership insert policy.
 
 The migrations above are source files only until they are run in the correct Supabase project. Do not assume that a file in GitHub has already been executed in Supabase.
 **Important re-run warning:** Do not re-run `schema.sql` on an existing database. Although `dashboard.sql` uses `IF NOT EXISTS`, it recreates baseline policies and grants. If you must re-run `dashboard.sql` on an existing project, do not stop after `enforce-account-suspension.sql`: re-apply `protect-buyer-privacy.sql`, the dependent admin-hardening migrations in the order above, `enforce-account-suspension.sql`, and then the two seller-feed migrations in steps 19–20. This restores the column-level buyer privacy grants as well as the current policies. Do not leave `dashboard.sql` as the last policy/grant migration.
