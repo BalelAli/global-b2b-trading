@@ -30,6 +30,7 @@ h2{color:var(--navy);margin:0 0 16px}h3{color:var(--navy);margin-top:0}
 label{display:block;font-weight:700;font-size:14px;margin:12px 0 5px}
 input,select{width:100%;padding:12px;border:1px solid #bcccdc;border-radius:8px;font:inherit;background:white}
 button{border:0;border-radius:8px;background:var(--blue);color:white;padding:12px 18px;font-weight:700;cursor:pointer}
+.install-button{background:#fff;color:var(--navy);border:2px solid #fff}.install-button:hover{background:#e6f0f8}#installStatus{max-width:650px;margin:14px auto 0;color:#fff;font-size:14px}
 button.secondary{background:#e6f0f8;color:var(--navy)}button:disabled{opacity:.6;cursor:wait}
 .actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .button-link{display:inline-block;border:0;border-radius:8px;background:var(--blue);color:white;padding:12px 18px;font-weight:700;text-decoration:none}
@@ -52,6 +53,8 @@ footer{text-align:center;color:var(--muted);padding:28px;border-top:1px solid va
   <h1>Connect. Negotiate. Trade.</h1>
   <p>Connect international buyers with Bangladesh garment and textile factories. Discover products, post sourcing requirements and receive supplier quotations.</p>
   <div class="actions"><a class="button-link" href="#account">Join the Marketplace</a><a class="button-link secondary" href="#how">How it works</a></div>
+  <div class="actions" style="margin-top:14px"><button id="installAppButton" class="install-button" type="button">⬇ Install App</button></div>
+  <p id="installStatus" role="status" aria-live="polite"></p>
 </section>
 <main class="wrap">
   <div class="notice">A focused sourcing marketplace for Bangladesh garments and textiles. Buyers can post requirements and compare supplier quotations; factories and suppliers can discover buyer demand and submit offers. Create a buyer account or register as a seller to get started. Seller membership options and approval status are shown in the seller dashboard. If registration has a problem, a message will appear below the form. Marketplace messages are private from other members, but authorized administrators may review conversation participants and message histories. Do not share passwords or payment credentials in marketplace messages.</div>
@@ -328,5 +331,67 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
   });
 }
 </script>
+
+<script>
+(() => {
+  const installButton = document.getElementById("installAppButton");
+  const installStatus = document.getElementById("installStatus");
+  if (!installButton || !installStatus) return;
+  let deferredInstallPrompt = null;
+
+  const isInstalled = () =>
+    window.matchMedia("(display-mode: standalone)").matches ||
+    window.navigator.standalone === true;
+
+  if (isInstalled()) {
+    installButton.textContent = "✓ App Installed";
+    installButton.disabled = true;
+    installStatus.textContent = "GLOBAL B2B TRADING is already installed on this device.";
+    return;
+  }
+
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    installButton.textContent = "⬇ Install App";
+    installButton.disabled = false;
+  });
+
+  installButton.addEventListener("click", async () => {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      if (choice && choice.outcome === "accepted") {
+        installStatus.textContent = "Installation started. Follow your browser's instructions.";
+      } else {
+        installStatus.textContent = "Installation was cancelled. You can install it later.";
+      }
+      deferredInstallPrompt = null;
+      return;
+    }
+
+    const ua = navigator.userAgent || "";
+    const isIOS = /iPad|iPhone|iPod/.test(ua) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isAndroid = /Android/i.test(ua);
+
+    if (isIOS) {
+      installStatus.textContent = "To install: open this page in Safari, tap Share (□↑), then choose 'Add to Home Screen' and tap Add.";
+    } else if (isAndroid) {
+      installStatus.textContent = "To install: in Chrome, tap ⋮ (top-right menu), choose 'Install app' or 'Add to Home screen', then confirm.";
+    } else {
+      installStatus.textContent = "To install on a computer: open your browser menu and choose 'Install Global B2B Trading' or 'Install page as app', if available.";
+    }
+  });
+
+  window.addEventListener("appinstalled", () => {
+    installButton.textContent = "✓ App Installed";
+    installButton.disabled = true;
+    installStatus.textContent = "GLOBAL B2B TRADING has been installed successfully.";
+    deferredInstallPrompt = null;
+  });
+})();
+</script>
+
 </body>
 </html>
