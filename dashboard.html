@@ -205,9 +205,10 @@ textarea{min-height:88px;resize:vertical}
         <form id="productForm">
           <label for="productName">Product name</label><input id="productName" required maxlength="160" placeholder="e.g. 100% cotton T-shirts">
           <div class="formgrid"><div><label for="productCategory">Category</label><input id="productCategory" required maxlength="80" placeholder="Apparel"></div><div><label for="productCountry">Country of origin</label><input id="productCountry" required maxlength="80" placeholder="Bangladesh"></div></div>
-          <label for="productDescription">Description</label><textarea id="productDescription" maxlength="1500" placeholder="Describe quality, material, specifications…"></textarea>
-          <div class="formgrid"><div><label for="minQty">Minimum order quantity</label><input id="minQty" type="number" min="1" step="1" value="100" required></div><div><label for="productPrice">Indicative unit price (optional)</label><input id="productPrice" type="number" min="0" step="0.01" placeholder="e.g. 4.50"></div></div>
+          <label for="productDescription">Product details / specifications</label><textarea id="productDescription" maxlength="1500" placeholder="Add fabric or material, GSM, sizes, colours, quality, customisation, production capacity, lead time, packaging and delivery terms…"></textarea>
+          <div class="formgrid"><div><label for="minQty">Minimum order quantity (MOQ)</label><input id="minQty" type="number" min="1" step="1" value="100" required><small class="muted">Smallest quantity you can supply per order.</small></div><div><label for="productPrice">Indicative unit price (optional)</label><input id="productPrice" type="number" min="0" step="0.01" placeholder="e.g. 4.50"></div></div>
           <label for="productCurrency">Currency</label><select id="productCurrency"><option value="USD">USD</option><option value="EUR">EUR</option><option value="BDT">BDT</option><option value="GBP">GBP</option></select>
+          <label for="productImages">Upload product pictures (up to 5)</label><input id="productImages" type="file" accept="image/jpeg,image/png,image/webp" multiple><small class="muted">JPG, PNG or WEBP · Maximum 5 pictures · 5 MB each.</small>
           <button id="addProductBtn" type="submit" style="margin-top:14px">Publish product</button>
         </form>
       </article>
@@ -250,6 +251,14 @@ if (!window.supabase || typeof window.supabase.createClient !== "function") {
 }
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function productImagesMarkup(paths) {
+  const list=Array.isArray(paths)?paths:[];
+  if(!list.length)return "";
+  return '<div class="product-image-gallery">'+list.map(path=>{
+    const url=db.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+    return '<img src="'+esc(url)+'" alt="Product photo" loading="lazy" style="width:112px;height:96px;object-fit:cover;border-radius:9px;margin:4px">';
+  }).join("")+'</div>';
+}
 let currentUser = null, currentProfile = null, membershipActive = false, membershipPending = false;
 async function renderProfileAvatar(){
   const box=$("profileAvatar");
@@ -942,16 +951,40 @@ async function loadBuyerData() {
 
 $("productForm").addEventListener("submit", async e => {
   e.preventDefault();
-  const btn = $("addProductBtn"); btn.disabled = true; setStatus("Publishing product…");
-  const price = $("productPrice").value;
-  const {error} = await db.from("products").insert({
+  const btn=$("addProductBtn"),files=[...$("productImages").files];
+  if(files.length>5){setStatus("Please select no more than 5 product pictures.");return;}
+  const allowed=["image/jpeg","image/png","image/webp"];
+  if(files.some(file=>!allowed.includes(file.type)||file.size>5*1024*1024)){setStatus("Each picture must be JPG, PNG or WEBP and no larger than 5 MB.");return;}
+  btn.disabled=true;setStatus("Publishing product and uploading pictures…");
+  const price=$("productPrice").value;
+  const {data:product,error}=await db.from("products").insert({
     seller_id:currentUser.id,name:$("productName").value.trim(),category:$("productCategory").value.trim(),
     country:$("productCountry").value.trim(),description:$("productDescription").value.trim(),
-    min_order_qty:Number($("minQty").value),price:price ? Number(price) : null,currency:$("productCurrency").value
-  });
-  btn.disabled = false;
-  if (error) { setStatus("Could not publish product: " + error.message); return; }
-  $("productForm").reset(); $("minQty").value = 100; setStatus("Product published successfully.");
+    min_order_qty:Number($("minQty").value),price:price?Number(price):null,currency:$("productCurrency").value
+  }).select("id").single();
+  if(error){btn.disabled=false;setStatus("Could not publish product: "+error.message);return;}
+  const uploaded=[];
+  for(let i=0;i<files.length;i++){
+    const file=files[i],ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+    const path=currentUser.id+"/"+product.id+"/"+Date.now()+"-"+i+"."+ext;
+    const {error:uploadError}=await db.storage.from("product-images").upload(path,file,{contentType:file.type,upsert:false});
+    if(uploadError){
+      if(uploaded.length)await db.storage.from("product-images").remove(uploaded);
+      await db.from("products").delete().eq("id",product.id).eq("seller_id",currentUser.id);
+      btn.disabled=false;setStatus("Picture upload failed; product was not published. "+uploadError.message);return;
+    }
+    uploaded.push(path);
+  }
+  if(uploaded.length){
+    const {error:updateError}=await db.from("products").update({image_paths:uploaded}).eq("id",product.id).eq("seller_id",currentUser.id);
+    if(updateError){
+      await db.storage.from("product-images").remove(uploaded);
+      await db.from("products").delete().eq("id",product.id).eq("seller_id",currentUser.id);
+      btn.disabled=false;setStatus("Could not save product pictures; product was not published. "+updateError.message);return;
+    }
+  }
+  btn.disabled=false;$("productForm").reset();$("minQty").value=100;
+  setStatus("Product published successfully with "+uploaded.length+" picture(s).");
   await loadSellerData();
 });
 
