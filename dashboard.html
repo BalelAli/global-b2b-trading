@@ -348,19 +348,18 @@ function feedAuthor(profile, role, verified) {
 async function loadSellerFeed() {
   const root=$("sellerFeed");if(!root)return;
   root.innerHTML='<div class="empty">Loading active seller posts…</div>';
-  const {data,error}=await db.from("products").select("id,seller_id,name,category,description,min_order_qty,price,currency,country,created_at").eq("status","active").order("created_at",{ascending:false});
+  const {data,error}=await db.from("products").select("id,seller_id,name,category,description,min_order_qty,price,currency,country,image_paths,created_at").eq("status","active").order("created_at",{ascending:false});
   if(error){root.innerHTML='<div class="empty">Could not load seller posts: '+esc(error.message)+'</div>';return;}
   const ids=[...new Set(data.map(p=>p.seller_id))];
-  const [profiles,verification]=await Promise.all([
-    loadPublicFeedProfiles(ids,"seller"),
-    db.rpc("get_public_verification",{p_user_ids:ids})
-  ]);
+  const [profiles,verification,countResult]=await Promise.all([loadPublicFeedProfiles(ids,"seller"),db.rpc("get_public_verification",{p_user_ids:ids}),db.rpc("get_product_rfq_counts",{p_product_ids:data.map(p=>p.id)})]);
+  if(countResult.error){root.innerHTML='<div class="empty">Could not load bid totals. Apply the new database migration first.</div>';return;}
+  const productBidCounts=new Map((countResult.data||[]).map(x=>[x.product_id,Number(x.bid_count)]));
   const verified=new Set((verification.data||[]).filter(v=>v.is_verified&&v.role==="seller").map(v=>v.id));
   $("sellerFeedCount").textContent=data.length+" posts";
   root.innerHTML=data.length?data.map(p=>{
     const profile=profiles.get(p.seller_id);
     const own=p.seller_id===currentUser.id;
-    return '<article class="feed-post">'+feedAuthor(profile,"seller",verified.has(p.seller_id))+'<div class="feed-meta">PRODUCT LISTING · '+new Date(p.created_at).toLocaleString()+'</div><h3>'+esc(p.name)+'</h3><p class="muted">'+esc(p.category)+' · '+esc(p.country)+' · MOQ '+esc(p.min_order_qty)+'</p><p>'+esc(p.description||"No additional description.")+'</p><p><strong>'+(p.price!==null?esc(p.currency)+' '+esc(p.price)+' / unit':"Price on request")+'</strong></p><div class="feed-post-actions">'+(own?'<span class="feed-tag">Your post</span>':(currentProfile?.role==="buyer"?'<button type="button" class="secondary" data-feed-product="'+esc(p.id)+'">Request a Quote</button>':''))+'</div></article>';
+    return '<article class="feed-post">'+feedAuthor(profile,"seller",verified.has(p.seller_id))+'<div class="feed-meta">PRODUCT LISTING · '+new Date(p.created_at).toLocaleString()+'</div><h3>'+esc(p.name)+'</h3>'+productImagesMarkup(p.image_paths)+'<p class="muted">'+esc(p.category)+' · '+esc(p.country)+' · MOQ '+esc(p.min_order_qty)+'</p><p>'+esc(p.description||"No additional description.")+'</p><p><strong>'+(p.price!==null?esc(p.currency)+' '+esc(p.price)+' / unit':"Price on request")+'</strong></p><p class="muted">'+(productBidCounts.get(p.id)||0)+' buyer bid/offer'+((productBidCounts.get(p.id)||0)===1?'':'s')+'</p><div class="feed-post-actions">'+(own?'<span class="feed-tag">Your post</span>':(currentProfile?.role==="buyer"?'<button type="button" class="secondary" data-feed-product="'+esc(p.id)+'">Make Bid / Offer</button>':''))+'</div></article>';
   }).join(""):'<div class="empty">No active seller posts yet. New supplier products will appear here.</div>';
   root.querySelectorAll("[data-feed-product]").forEach(btn=>btn.addEventListener("click",()=>{
     const card=document.querySelector('#marketProducts [data-product-id="'+CSS.escape(btn.dataset.feedProduct)+'"]');
@@ -373,9 +372,12 @@ async function loadBuyerFeed() {
   root.innerHTML='<div class="empty">Loading open buyer posts…</div>';
   const {data,error}=await db.from("seller_buyer_requirement_feed").select("id,title,category,description,quantity,target_price,currency,destination_country,created_at").order("created_at",{ascending:false}).limit(100);
   if(error){root.innerHTML='<div class="empty">Could not load buyer posts: '+esc(error.message)+'</div>';return;}
+  const countResult=await db.rpc("get_requirement_bid_counts",{p_requirement_ids:data.map(p=>p.id)});
+  if(countResult.error){root.innerHTML='<div class="empty">Could not load bid totals. Apply the new database migration first.</div>';return;}
+  const requirementBidCounts=new Map((countResult.data||[]).map(x=>[x.requirement_id,Number(x.bid_count)]));
   $("buyerFeedCount").textContent=data.length+" posts";
   root.innerHTML=data.length?data.map(p=>{
-    return '<article class="feed-post">'+feedAuthor(null,"buyer",false)+'<div class="feed-meta">BUYER REQUIREMENT · '+new Date(p.created_at).toLocaleString()+'</div><h3>'+esc(p.title)+'</h3><p class="muted">'+esc(p.category)+' · Quantity '+esc(p.quantity)+' · '+esc(p.currency)+'</p><p>'+esc(p.description||"No extra specifications provided.")+'</p><p><strong>Target: '+(p.target_price!==null?esc(p.currency)+' '+esc(p.target_price)+' / unit':"Open to offers")+'</strong></p><p class="muted">Delivery destination: '+esc(p.destination_country||"To be discussed")+'</p><div class="feed-post-actions">'+(currentProfile?.role==="seller"?'<button type="button" class="secondary" data-feed-requirement="'+esc(p.id)+'">Send Offer / Bid</button>':'')+'</div></article>';
+    return '<article class="feed-post">'+feedAuthor(null,"buyer",false)+'<div class="feed-meta">BUYER REQUIREMENT · '+new Date(p.created_at).toLocaleString()+'</div><h3>'+esc(p.title)+'</h3><p class="muted">'+esc(p.category)+' · Quantity '+esc(p.quantity)+' · '+esc(p.currency)+'</p><p>'+esc(p.description||"No extra specifications provided.")+'</p><p><strong>Target: '+(p.target_price!==null?esc(p.currency)+' '+esc(p.target_price)+' / unit':"Open to offers")+'</strong></p><p class="muted">Delivery destination: '+esc(p.destination_country||"To be discussed")+'</p><p class="muted">'+(requirementBidCounts.get(p.id)||0)+' seller bid/offer'+((requirementBidCounts.get(p.id)||0)===1?'':'s')+'</p><div class="feed-post-actions">'+(currentProfile?.role==="seller"?'<button type="button" class="secondary" data-feed-requirement="'+esc(p.id)+'">Send Offer / Bid</button>':'')+'</div></article>';
   }).join(""):'<div class="empty">No open buyer requirements yet. New buyer posts will appear here.</div>';
   root.querySelectorAll("[data-feed-requirement]").forEach(btn=>btn.addEventListener("click",()=>{
     const card=document.querySelector('#openRequirements [data-requirement-id="'+CSS.escape(btn.dataset.feedRequirement)+'"]');
