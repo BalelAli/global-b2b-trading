@@ -8,13 +8,13 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $$
   select public.is_current_user_active()
     and (
       public.is_current_user_seller()
       or public.is_trusted_marketplace_admin()
     );
-$;
+$$;
 
 revoke all on function public.can_view_open_buyer_requirement_feed() from public;
 grant execute on function public.can_view_open_buyer_requirement_feed() to authenticated;
