@@ -7,3 +7,22 @@ header{background:rgba(255,255,255,.86)!important}
 .card{background:rgba(255,255,255,.91)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .product{background:rgba(255,255,255,.89)!important}
 @media(prefers-reduced-motion:reduce){#dashboardScenery{opacity:.92}}
+
+/* Brief scene movement confirms the member has returned to dashboard Home. */
+#dashboardScenery{transform-origin:center center}
+body.dashboard-home-arrival #dashboardScenery{animation:dashboardHomeSceneMove 1.35s ease-in-out}
+body.dashboard-home-arrival .welcome{animation:dashboardHomeWelcome 1.2s ease-in-out}
+@keyframes dashboardHomeSceneMove{
+  0%{transform:scale(1) translateY(0)}
+  35%{transform:scale(1.055) translateY(9px)}
+  70%{transform:scale(1.025) translateY(-4px)}
+  100%{transform:scale(1) translateY(0)}
+}
+@keyframes dashboardHomeWelcome{
+  0%,100%{filter:brightness(1);box-shadow:0 16px 34px rgba(16,42,67,.16)}
+  45%{filter:brightness(1.18);box-shadow:0 0 0 5px rgba(255,255,255,.45),0 18px 40px rgba(16,42,67,.24)}
+}
+@media(prefers-reduced-motion:reduce){
+  body.dashboard-home-arrival #dashboardScenery,
+  body.dashboard-home-arrival .welcome{animation:none}
+}
