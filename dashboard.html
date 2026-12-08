@@ -336,7 +336,7 @@ async function loadPublicFeedProfiles(ids) {
 function feedAuthor(profile, verified) {
   const name=profile?.company_name||"Company not provided";
   const country=profile?.country||"";
-  const initials=String(name).trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase()||"CO";
+  const words=String(name).trim().split(/\s+/).filter(Boolean);const initials=(words.length>1?words.slice(0,2).map(x=>x[0]).join(""):(words[0]||"CO").slice(0,2)).toUpperCase();
   return '<div class="feed-author"><div class="feed-avatar">'+esc(initials)+'</div><div><strong>'+esc(name)+(verified?' <span class="feed-tag">✓ VERIFIED</span>':'')+'</strong><small>'+esc(country)+'</small></div></div>';
 }
 async function loadSellerFeed() {
@@ -353,7 +353,7 @@ async function loadSellerFeed() {
   root.innerHTML=data.length?data.map(p=>{
     const profile=profiles.get(p.seller_id);
     const own=p.seller_id===currentUser.id;
-    return '<article class="feed-post">'+feedAuthor(profile,verified.has(p.seller_id))+'<div class="feed-meta">Posted '+new Date(p.created_at).toLocaleString()+'</div><h3>'+esc(p.name)+'</h3>'+productImagesMarkup(p.image_paths)+'<p class="muted">'+esc(p.category)+' · '+esc(p.country)+' · MOQ '+esc(p.min_order_qty)+'</p><p>'+esc(p.description||"No additional description.")+'</p><p><strong>'+(p.price!==null?esc(p.currency)+' '+esc(p.price)+' / unit':"Price on request")+'</strong></p><p class="muted">'+(productBidCounts.get(p.id)||0)+' bids</p><div class="feed-post-actions">'+(own?'<span class="feed-tag">Your post</span>':(currentProfile?.role==="buyer"?'<button type="button" class="secondary" data-feed-product="'+esc(p.id)+'">Make Bid / Offer</button>':''))+'</div></article>';
+    return '<article class="feed-post">'+feedAuthor(profile,verified.has(p.seller_id))+'<div class="feed-meta">Posted '+new Date(p.created_at).toLocaleString()+'</div><h3>'+esc(p.name)+'</h3>'+productImagesMarkup(p.image_paths)+'<p class="muted">'+esc(p.category)+' · '+esc(p.country)+' · MOQ '+esc(p.min_order_qty)+'</p><p>'+esc(p.description||"No additional description.")+'</p><p><strong>'+(p.price!==null?esc(p.currency)+' '+esc(p.price)+' / unit':"Price on request")+'</strong></p><p class="muted">'+(productBidCounts.get(p.id)||0)+((productBidCounts.get(p.id)||0)===1?' bid</p>':' bids</p>')<div class="feed-post-actions">'+(own?'<span class="feed-tag">Your post</span>':(currentProfile?.role==="buyer"?'<button type="button" class="secondary" data-feed-product="'+esc(p.id)+'">Make Bid / Offer</button>':''))+'</div></article>';
   }).join(""):'<div class="empty">No active seller posts yet. New supplier products will appear here.</div>';
   root.querySelectorAll("[data-feed-product]").forEach(btn=>btn.addEventListener("click",()=>{
     const card=document.querySelector('#marketProducts [data-product-id="'+CSS.escape(btn.dataset.feedProduct)+'"]');
@@ -371,7 +371,7 @@ async function loadBuyerFeed() {
   const requirementBidCounts=new Map((countResult.data||[]).map(x=>[x.requirement_id,Number(x.bid_count)]));
   $("buyerFeedCount").textContent=data.length+" posts";
   root.innerHTML=data.length?data.map(p=>{
-    return '<article class="feed-post">'+feedAuthor({company_name:p.company_name,country:p.country},false)+'<div class="feed-meta">Posted '+new Date(p.created_at).toLocaleString()+'</div><h3>'+esc(p.title)+'</h3><p class="muted">'+esc(p.category)+' · Quantity '+esc(p.quantity)+' · '+esc(p.currency)+'</p><p>'+esc(p.description||"No extra specifications provided.")+'</p><p><strong>Target: '+(p.target_price!==null?esc(p.currency)+' '+esc(p.target_price)+' / unit':"Open to offers")+'</strong></p><p class="muted">Delivery destination: '+esc(p.destination_country||"To be discussed")+'</p><p class="muted">'+(requirementBidCounts.get(p.id)||0)+' bids</p><div class="feed-post-actions">'+(currentProfile?.role==="seller"?'<button type="button" class="secondary" data-feed-requirement="'+esc(p.id)+'">Send Offer / Bid</button>':'')+'</div></article>';
+    return '<article class="feed-post">'+feedAuthor({company_name:p.company_name,country:p.country},false)+'<div class="feed-meta">Posted '+new Date(p.created_at).toLocaleString()+'</div><h3>'+esc(p.title)+'</h3><p class="muted">'+esc(p.category)+' · Quantity '+esc(p.quantity)+' · '+esc(p.currency)+'</p><p>'+esc(p.description||"No extra specifications provided.")+'</p><p><strong>Target: '+(p.target_price!==null?esc(p.currency)+' '+esc(p.target_price)+' / unit':"Open to offers")+'</strong></p><p class="muted">Delivery destination: '+esc(p.destination_country||"To be discussed")+'</p><p class="muted">'+(requirementBidCounts.get(p.id)||0)+((requirementBidCounts.get(p.id)||0)===1?' bid</p>':' bids</p>')<div class="feed-post-actions">'+(currentProfile?.role==="seller"?'<button type="button" class="secondary" data-feed-requirement="'+esc(p.id)+'">Send Offer / Bid</button>':'')+'</div></article>';
   }).join(""):'<div class="empty">No open buyer requirements yet. New buyer posts will appear here.</div>';
   root.querySelectorAll("[data-feed-requirement]").forEach(btn=>btn.addEventListener("click",()=>{
     const card=document.querySelector('#openRequirements [data-requirement-id="'+CSS.escape(btn.dataset.feedRequirement)+'"]');
