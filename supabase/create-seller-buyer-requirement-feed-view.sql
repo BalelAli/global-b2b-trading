@@ -14,8 +14,12 @@ select
   br.target_price,
   br.currency,
   br.destination_country,
-  br.created_at
+  br.created_at,
+  p.company_name,
+  p.country
 from public.buyer_requirements as br
+left join public.profiles as p
+  on p.id = br.buyer_id
 where br.status = 'open'
   and public.can_view_open_buyer_requirement_feed();
 
