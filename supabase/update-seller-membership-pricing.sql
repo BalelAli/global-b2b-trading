@@ -11,7 +11,8 @@ on public.seller_memberships
 for insert
 to authenticated
 with check (
-  seller_id = auth.uid()
+  public.is_current_user_active()
+  and seller_id = auth.uid()
   and public.is_current_user_seller()
   and status = 'pending'
   and starts_at is null
