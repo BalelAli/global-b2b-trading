@@ -4,17 +4,18 @@
 -- Safe to re-run.
 
 -- Security-definer helper: anonymous visitors remain eligible for public product browsing.
--- Authenticated users must have an active buyer/seller/admin profile.
+-- Every authenticated account, including the configured administrator, must have
+-- an active marketplace profile. Admin privileges are checked separately by
+-- is_trusted_marketplace_admin(); an email match alone must not bypass suspension.
 create or replace function public.is_current_user_active()
 returns boolean
 language sql
 stable
 security definer
 set search_path = ''
-as $$
+as $
   select
     auth.uid() is null
-    or lower(coalesce(auth.jwt() ->> 'email', '')) = 'balelali953@gmail.com'
     or exists (
       select 1
       from public.profiles p
@@ -22,7 +23,7 @@ as $$
         and coalesce(p.account_status, 'active') = 'active'
         and p.role in ('buyer', 'seller', 'admin')
     );
-$$;
+$;
 
 revoke all on function public.is_current_user_active() from public;
 grant execute on function public.is_current_user_active() to authenticated, anon;
