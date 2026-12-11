@@ -13,7 +13,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $$
   select
     auth.uid() is null
     or exists (
@@ -23,8 +23,7 @@ as $
         and coalesce(p.account_status, 'active') = 'active'
         and p.role in ('buyer', 'seller', 'admin')
     );
-$;
-
+$$;
 revoke all on function public.is_current_user_active() from public;
 grant execute on function public.is_current_user_active() to authenticated, anon;
 
