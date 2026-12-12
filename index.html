@@ -234,7 +234,12 @@ document.getElementById("signup").addEventListener("submit", async (event) => {
       }
     });
     if (error) throw error;
-    showStatus(data.session ? "Account created. You are signed in." : "Account created. Please check your email to confirm it.");
+    if (data.session) {
+      showStatus("Account created. Opening your dashboard…");
+      window.location.replace("./dashboard.html");
+    } else {
+      showStatus("Account created. Please check your email to confirm it, then sign in.");
+    }
   } catch (error) {
     console.error("Buyer/seller registration error:", error);
     showStatus(error.message || "Could not create the account. Please try again.");
