@@ -9,11 +9,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  if lower(coalesce(auth.jwt() ->> 'email', '')) <> 'balelali953@gmail.com'
-     or not exists (
-       select 1 from public.profiles a
-       where a.id = auth.uid() and a.role = 'admin'
-     ) then
+  if not public.is_trusted_marketplace_admin() then
     raise exception 'Not authorized to view all buyer requirements';
   end if;
 
