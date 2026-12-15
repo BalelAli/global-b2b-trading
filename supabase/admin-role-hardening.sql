@@ -14,7 +14,9 @@ as $$
   select lower(coalesce(auth.jwt() ->> 'email', '')) = 'balelali953@gmail.com'
     and exists (
       select 1 from public.profiles p
-      where p.id = auth.uid() and p.role = 'admin'
+      where p.id = auth.uid()
+        and p.role = 'admin'
+        and coalesce(p.account_status, 'active') = 'active'
     );
 $$;
 revoke all on function public.is_trusted_marketplace_admin() from public, anon;
