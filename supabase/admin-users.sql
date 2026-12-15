@@ -56,8 +56,7 @@ declare
   v_actor_email text;
 begin
   v_actor_email := lower(coalesce(auth.jwt() ->> 'email', ''));
-  if v_actor_email <> 'balelali953@gmail.com'
-     or not exists (select 1 from public.profiles a where a.id = auth.uid() and a.role = 'admin') then
+  if not public.is_trusted_marketplace_admin() then
     raise exception 'Not authorized to manage marketplace users';
   end if;
 
@@ -107,8 +106,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  if lower(coalesce(auth.jwt() ->> 'email', '')) <> 'balelali953@gmail.com'
-     or not exists (select 1 from public.profiles a where a.id = auth.uid() and a.role = 'admin') then
+  if not public.is_trusted_marketplace_admin() then
     raise exception 'Not authorized to view account status history';
   end if;
 
