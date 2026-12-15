@@ -7,4 +7,4 @@ create policy "Admin can view all seller profiles"
 on public.profiles
 for select
 to authenticated
-using (public.is_trusted_marketplace_admin());
+using (public.is_trusted_marketplace_admin() and role = 'seller');
