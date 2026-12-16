@@ -46,8 +46,7 @@ declare
   v_actor text;
 begin
   v_actor := lower(coalesce(auth.jwt() ->> 'email',''));
-  if v_actor <> 'balelali953@gmail.com'
-     or not exists (select 1 from public.profiles a where a.id=auth.uid() and a.role='admin') then
+  if not public.is_trusted_marketplace_admin() then
     raise exception 'Not authorized to change verification';
   end if;
   select p.is_verified into v_old
