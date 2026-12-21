@@ -165,6 +165,31 @@ const showStatus = (message) => {
   status.textContent = message;
   signupStatus.textContent = message;
 };
+let siteSecurityLocked = false;
+let siteMaintenanceMessage = "The marketplace is temporarily unavailable for security maintenance. Please try again later.";
+async function checkSiteSecurity() {
+  if (!db) return;
+  try {
+    const { data, error } = await db.rpc("get_site_security_status");
+    if (error) throw error;
+    const current = Array.isArray(data) ? data[0] : data;
+    siteSecurityLocked = !!(current && (current.login_locked || current.maintenance_enabled));
+    if (current?.maintenance_message) siteMaintenanceMessage = current.maintenance_message;
+    if (siteSecurityLocked) {
+      ["signupButton","loginButton","googleLoginButton","forgotPassword","resendConfirmation"].forEach(id => {
+        const button = document.getElementById(id); if (button) button.disabled = true;
+      });
+      showStatus(current.maintenance_enabled ? siteMaintenanceMessage : "Member access is temporarily locked by the administrator. Please try again later.");
+    }
+  } catch (error) {
+    siteSecurityLocked = true;
+    ["signupButton","loginButton","googleLoginButton"].forEach(id => {
+      const button = document.getElementById(id); if (button) button.disabled = true;
+    });
+    showStatus("Security status could not be verified. Sign-in is temporarily unavailable; please try again shortly.");
+    console.error("Security status check failed:", error);
+  }
+}
 let db = null;
 try {
   if (window.supabase && typeof window.supabase.createClient === "function" &&
@@ -194,6 +219,7 @@ function setupPasswordToggle(input, button) {
 }
 setupPasswordToggle(loginPasswordInput, toggleLoginPassword);
 
+checkSiteSecurity();
 // If an authenticated member returns to Home, keep the session and reopen
 // their dashboard instead of showing the Login / Sign up form.
 (async () => {
@@ -216,6 +242,7 @@ toggleSignupPassword.addEventListener("click", () => {
 
 document.getElementById("signup").addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (siteSecurityLocked) return showStatus("Member access is temporarily locked by the administrator.");
   if (!db) return showStatus("Registration is not active yet. Complete the free Supabase setup in README.md.");
   const button = document.getElementById("signupButton");
   button.disabled = true; showStatus("Creating your account…");
@@ -260,6 +287,7 @@ if (new URLSearchParams(window.location.hash.slice(1)).get("type") === "recovery
   showRecoveryForm();
 }
 document.getElementById("forgotPassword").addEventListener("click", async () => {
+  if (siteSecurityLocked) return showStatus("Member access is temporarily locked by the administrator.");
   if (!db) return showStatus("Password recovery is not available right now.");
   const email = document.getElementById("loginEmail").value.trim();
   if (!email) return showStatus("First enter your registered email address above.");
@@ -300,6 +328,7 @@ recoveryForm.addEventListener("submit", async (event) => {
 });
 
 document.getElementById("resendConfirmation").addEventListener("click", async () => {
+  if (siteSecurityLocked) return showStatus("Member access is temporarily locked by the administrator.");
   if (!db) return showStatus("Registration is not active yet.");
   const email = document.getElementById("loginEmail").value.trim();
   if (!email) return showStatus("Enter your registered email address first.");
@@ -319,6 +348,7 @@ document.getElementById("resendConfirmation").addEventListener("click", async ()
 });
 
 document.getElementById("googleLoginButton").addEventListener("click", async () => {
+  if (siteSecurityLocked) return showStatus("Member access is temporarily locked by the administrator.");
   if (!db) return showStatus("Google sign in is unavailable: the registration service did not load. Refresh the page or try again later.");
   const button=document.getElementById("googleLoginButton");
   const profile={
@@ -355,6 +385,7 @@ document.getElementById("googleLoginButton").addEventListener("click", async () 
 });
 document.getElementById("login").addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (siteSecurityLocked) return showStatus("Member access is temporarily locked by the administrator.");
   if (!db) return showStatus("Sign in is not active yet. Complete the free Supabase setup in README.md.");
   const button = document.getElementById("loginButton");
   button.disabled = true; showStatus("Signing in…");
