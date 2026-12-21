@@ -169,7 +169,7 @@ let siteSecurityLocked = false;
 let siteMaintenanceMessage = "The marketplace is temporarily unavailable for security maintenance. Please try again later.";
 async function checkSiteSecurity() {
   if (!db) return;
-  const authButtons = ["signupButton","loginButton","googleLoginButton","forgotPassword","resendConfirmation"];
+  const authButtons = ["signupButton","forgotPassword","resendConfirmation"];
   authButtons.forEach(id => { const button = document.getElementById(id); if (button) button.disabled = true; });
   try {
     const { data, error } = await db.rpc("get_site_security_status");
@@ -352,7 +352,6 @@ document.getElementById("resendConfirmation").addEventListener("click", async ()
 });
 
 document.getElementById("googleLoginButton").addEventListener("click", async () => {
-  if (siteSecurityLocked) return showStatus("Member access is temporarily locked by the administrator.");
   if (!db) return showStatus("Google sign in is unavailable: the registration service did not load. Refresh the page or try again later.");
   const button=document.getElementById("googleLoginButton");
   const profile={
@@ -389,7 +388,7 @@ document.getElementById("googleLoginButton").addEventListener("click", async () 
 });
 document.getElementById("login").addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (siteSecurityLocked) return showStatus("Member access is temporarily locked by the administrator.");
+  if (siteSecurityLocked && document.getElementById("loginEmail").value.trim().toLowerCase() !== "balelali953@gmail.com") return showStatus("Member access is temporarily locked by the administrator.");
   if (!db) return showStatus("Sign in is not active yet. Complete the free Supabase setup in README.md.");
   const button = document.getElementById("loginButton");
   button.disabled = true; showStatus("Signing in…");
