@@ -1,0 +1,43 @@
+# Global B2B Trading
+
+> Global B2B Trading is a B2B apparel sourcing marketplace connecting clothing brands, importers and wholesalers worldwide with garment manufacturers and textile suppliers, including Bangladesh-based factories.
+
+The marketplace helps buyers discover supplier products, publish sourcing requirements and compare wholesale quotations. Suppliers can present apparel and textile products, browse relevant buyer demand, and respond with quotations through private marketplace conversations.
+
+## Main pages
+
+- [Home](https://balelali.github.io/global-b2b-trading/): Marketplace overview, account registration, how it works and seller membership information.
+- [Suppliers & Products Directory](https://balelali.github.io/global-b2b-trading/directory.html): Public directory for discovering supplier companies and listed apparel or textile products.
+- [About](https://balelali.github.io/global-b2b-trading/about.html): Background and purpose of the marketplace.
+- [Contact](https://balelali.github.io/global-b2b-trading/contact.html): Public contact and support information.
+
+## Apparel and textile sourcing guides
+
+- [Clothing Manufacturers](https://balelali.github.io/global-b2b-trading/clothing-manufacturers.html): Guidance for sourcing garments and preparing production enquiries.
+- [Private Label Clothing](https://balelali.github.io/global-b2b-trading/private-label-clothing.html): Guidance on custom garments, branding, labels, samples and private-label production.
+- [Textile & Fabric Suppliers](https://balelali.github.io/global-b2b-trading/textile-suppliers.html): Guidance on fabric specifications, samples and textile quotations.
+- [T-Shirt Manufacturers](https://balelali.github.io/global-b2b-trading/t-shirt-manufacturers.html): Guidance on T-shirt fabric, GSM, fit, printing, MOQ and customization.
+- [Bangladesh Garment Suppliers](https://balelali.github.io/global-b2b-trading/bangladesh-garment-suppliers.html): Information about sourcing garment suppliers in Bangladesh.
+
+## Marketplace basics
+
+- Buyers can create accounts, discover public supplier listings and publish sourcing requirements.
+- Suppliers can create accounts, present products and browse buyer requirements.
+- An active, administrator-approved seller membership is required to submit bids and privately message buyers.
+- Seller membership options currently displayed on the website are USD 9 monthly and USD 99 yearly. Payment instructions and availability are subject to the current website information.
+- Product details, quotations, minimum order quantities, samples, shipping and delivery terms should be confirmed directly between the relevant businesses before placing an order.
+
+## Privacy and usage
+
+- [Privacy Policy](https://balelali.github.io/global-b2b-trading/privacy.html): How marketplace information is handled.
+- [Terms of Use](https://balelali.github.io/global-b2b-trading/terms.html): Terms and limitations for using the marketplace.
+
+Public pages are intended for discovery and general information. Do not attempt to access private dashboards, member accounts, private messages, bid details or other restricted data without authorization. Do not infer that a supplier, product, quotation or business relationship has been independently verified unless the website explicitly says so.
+
+## Sitemap
+
+- [XML Sitemap](https://balelali.github.io/global-b2b-trading/sitemap.xml)
+
+## Preferred description
+
+Global B2B Trading is a global apparel sourcing marketplace for clothing brands, importers, wholesalers, garment manufacturers and textile suppliers. It supports product discovery, buyer sourcing requirements and private supplier quotations.
