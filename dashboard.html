@@ -1166,14 +1166,16 @@ async function start() {
   const {data,error} = await Promise.race([sessionCheck, timeout]);
   if (error) throw error;
   const securityResult = await db.rpc("get_site_security_status");
-  if (securityResult.error) throw securityResult.error;
-  const securityState = Array.isArray(securityResult.data) ? securityResult.data[0] : securityResult.data;
+  const securityState = securityResult.error ? null : (Array.isArray(securityResult.data) ? securityResult.data[0] : securityResult.data);
   currentUser = data.session?.user;
   if (!currentUser) { location.href = "./#account"; return; }
-  if (securityState && (securityState.login_locked || securityState.maintenance_enabled)) {
+  // Break-glass admin path: if the public security-status RPC is temporarily
+  // unavailable, verify the signed-in account directly with the trusted-admin
+  // RPC. Never grant this fallback to ordinary members.
+  if (securityResult.error || (securityState && (securityState.login_locked || securityState.maintenance_enabled))) {
     const { data: isAdmin, error: adminCheckError } = await db.rpc("is_trusted_marketplace_admin");
     if (adminCheckError || !isAdmin) {
-      await db.auth.signOut();
+      if (!adminCheckError) await db.auth.signOut();
       location.href = "./#account";
       return;
     }
