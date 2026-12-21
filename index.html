@@ -178,7 +178,7 @@ async function checkSiteSecurity() {
     siteSecurityLocked = !!(current && (current.login_locked || current.maintenance_enabled));
     if (current?.maintenance_message) siteMaintenanceMessage = current.maintenance_message;
     if (siteSecurityLocked) {
-      ["signupButton","loginButton","googleLoginButton","forgotPassword","resendConfirmation"].forEach(id => {
+      ["signupButton","googleLoginButton","forgotPassword","resendConfirmation"].forEach(id => {
         const button = document.getElementById(id); if (button) button.disabled = true;
       });
       showStatus(current.maintenance_enabled ? siteMaintenanceMessage : "Member access is temporarily locked by the administrator. Please try again later.");
@@ -187,10 +187,10 @@ async function checkSiteSecurity() {
     }
   } catch (error) {
     siteSecurityLocked = true;
-    ["signupButton","loginButton","googleLoginButton"].forEach(id => {
+    ["signupButton","googleLoginButton"].forEach(id => {
       const button = document.getElementById(id); if (button) button.disabled = true;
     });
-    showStatus("Security status could not be verified. Sign-in is temporarily unavailable; please try again shortly.");
+    showStatus("Security status could not be verified. Member registration is paused. Admin may still try signing in with the administrator email; other accounts will remain blocked by the database.");
     console.error("Security status check failed:", error);
   }
 }
