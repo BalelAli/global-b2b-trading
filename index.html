@@ -169,6 +169,8 @@ let siteSecurityLocked = false;
 let siteMaintenanceMessage = "The marketplace is temporarily unavailable for security maintenance. Please try again later.";
 async function checkSiteSecurity() {
   if (!db) return;
+  const authButtons = ["signupButton","loginButton","googleLoginButton","forgotPassword","resendConfirmation"];
+  authButtons.forEach(id => { const button = document.getElementById(id); if (button) button.disabled = true; });
   try {
     const { data, error } = await db.rpc("get_site_security_status");
     if (error) throw error;
@@ -180,6 +182,8 @@ async function checkSiteSecurity() {
         const button = document.getElementById(id); if (button) button.disabled = true;
       });
       showStatus(current.maintenance_enabled ? siteMaintenanceMessage : "Member access is temporarily locked by the administrator. Please try again later.");
+    } else {
+      authButtons.forEach(id => { const button = document.getElementById(id); if (button) button.disabled = false; });
     }
   } catch (error) {
     siteSecurityLocked = true;
