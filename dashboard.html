@@ -76,7 +76,20 @@ textarea{min-height:88px;resize:vertical}
 <main>
   <div class="welcome"><h1 id="welcomeTitle">Your dashboard</h1><p id="welcomeSub">Loading your account…</p><div id="settings" class="profile-tools hidden"><div id="profileAvatar" class="profile-avatar" aria-label="Profile picture"></div><div><button type="button" id="profileUploadBtn" class="profile-upload-btn">📷 Change profile picture</button><input type="file" id="profilePictureInput" accept="image/jpeg,image/png,image/webp"><p class="muted">JPG, PNG or WebP · Maximum 2 MB</p></div></div></div>
   <div id="pageStatus" class="status" role="status" aria-live="polite"></div>
-<div id="adminQuickNav" class="hidden"><button type="button" id="adminShowAllBtn">All Sections</button><button type="button" data-admin-jump="adminMessagesArea">✉ Messages</button><button type="button" data-admin-jump="adminUsersArea">👥 Users</button><button type="button" data-admin-jump="adminRequirementsArea">▤ Requirements</button><button type="button" data-admin-jump="adminMembershipArea">💳 Membership</button><button type="button" data-admin-jump="adminVerificationArea">✓ Verification</button><button type="button" data-admin-jump="adminProductsArea">▦ Products</button><button type="button" data-admin-jump="adminRfqArea">RFQ</button><button type="button" data-admin-jump="adminSellersArea">Seller Management</button></div>
+<div id="adminQuickNav" class="hidden"><button type="button" id="adminShowAllBtn">All Sections</button><button type="button" data-admin-jump="adminSecurityArea">🔒 Security</button><button type="button" data-admin-jump="adminMessagesArea">✉ Messages</button><button type="button" data-admin-jump="adminUsersArea">👥 Users</button><button type="button" data-admin-jump="adminRequirementsArea">▤ Requirements</button><button type="button" data-admin-jump="adminMembershipArea">💳 Membership</button><button type="button" data-admin-jump="adminVerificationArea">✓ Verification</button><button type="button" data-admin-jump="adminProductsArea">▦ Products</button><button type="button" data-admin-jump="adminRfqArea">RFQ</button><button type="button" data-admin-jump="adminSellersArea">Seller Management</button></div>
+  <section id="adminSecurityArea" class="hidden">
+    <article class="card">
+      <h2>Admin — Security Control Center</h2>
+      <p class="muted">Emergency controls apply at the database permission layer. Non-admin users are blocked while a lock is active. Timed locks automatically expire.</p>
+      <div id="adminSecurityStatus" class="product">Loading current security status…</div>
+      <div class="formgrid">
+        <div><label for="securityDuration">Lock duration</label><select id="securityDuration"><option value="60">1 hour</option><option value="360">6 hours</option><option value="1440">24 hours</option><option value="10080">7 days</option><option value="manual">Until I unlock manually</option></select></div>
+        <div><label for="securityMessage">Maintenance message (optional)</label><input id="securityMessage" maxlength="300" value="The marketplace is temporarily unavailable for security maintenance. Please try again later."></div>
+      </div>
+      <p><button type="button" id="securityLoginLockBtn">Lock member access</button> <button type="button" id="securityMaintenanceBtn" class="secondary">Enable full maintenance</button> <button type="button" id="securityUnlockBtn" class="secondary">Unlock site</button></p>
+      <p class="muted">Lock member access blocks buyer/seller sessions and new sign-ins. Full maintenance does the same and displays the maintenance notice. Your verified Admin account remains able to access the dashboard and unlock the site.</p>
+    </article>
+  </section>
   <section id="adminMembershipArea" class="hidden">
     <article class="card">
       <h2>Admin — Seller Membership Review</h2>
@@ -419,6 +432,8 @@ async function loadProfile() {
   if (data.role === "buyer" || data.role === "admin") $("buyerPortalBtn").classList.remove("hidden");
   if (data.role === "seller" || data.role === "admin") $("sellerPortalBtn").classList.remove("hidden");
   if (data.role === "admin") { $("adminQuickNav").classList.remove("hidden"); $("messagesBtn").classList.add("hidden");
+    $("adminSecurityArea").classList.remove("hidden");
+    await loadAdminSecurityControls();
     $("buyerArea").classList.remove("hidden");
     $("sellerArea").classList.remove("hidden");
     $("buyerFeedArea").classList.remove("hidden");
@@ -456,6 +471,43 @@ async function loadProfile() {
     throw new Error("This account has an unsupported marketplace role.");
   }
 }
+
+async function loadAdminSecurityControls() {
+  const root = $("adminSecurityStatus");
+  const { data, error } = await db.rpc("get_site_security_status");
+  if (error) { root.textContent = "Could not read security status: " + error.message; return; }
+  const status = Array.isArray(data) ? data[0] : data;
+  if (!status) { root.textContent = "Security settings are not initialized."; return; }
+  const fmt = value => value ? new Date(value).toLocaleString() : "Manual unlock required";
+  const activeLogin = !!status.login_locked;
+  const activeMaintenance = !!status.maintenance_enabled;
+  root.innerHTML = "<strong>Current status: " + (activeMaintenance ? "FULL MAINTENANCE" : activeLogin ? "MEMBER ACCESS LOCKED" : "SITE OPEN") + "</strong>" +
+    (activeLogin ? "<p>Member access lock expires: " + esc(fmt(status.login_lock_until)) + "</p>" : "") +
+    (activeMaintenance ? "<p>Maintenance expires: " + esc(fmt(status.maintenance_until)) + "</p><p>" + esc(status.maintenance_message || "") + "</p>" : "");
+}
+async function applyAdminSecurityMode(mode) {
+  const raw = $("securityDuration").value;
+  const duration = raw === "manual" ? null : Number(raw);
+  const labels = { login_lock: "Lock member access", maintenance: "Enable full maintenance", open: "Unlock site" };
+  if (!confirm(labels[mode] + "? This will " + (mode === "open" ? "restore member access." : "block all non-admin marketplace access.") )) return;
+  const buttons = ["securityLoginLockBtn","securityMaintenanceBtn","securityUnlockBtn"].map(id => $(id));
+  buttons.forEach(button => button.disabled = true);
+  try {
+    const { error } = await db.rpc("set_site_security_mode", {
+      p_mode: mode,
+      p_duration_minutes: mode === "open" ? null : duration,
+      p_message: $("securityMessage").value.trim() || null
+    });
+    if (error) throw error;
+    setStatus(mode === "open" ? "Marketplace access has been unlocked." : "Security lock enabled successfully.");
+    await loadAdminSecurityControls();
+  } catch (error) {
+    setStatus("Could not change security mode: " + error.message);
+  } finally { buttons.forEach(button => button.disabled = false); }
+}
+$("securityLoginLockBtn").addEventListener("click", () => applyAdminSecurityMode("login_lock"));
+$("securityMaintenanceBtn").addEventListener("click", () => applyAdminSecurityMode("maintenance"));
+$("securityUnlockBtn").addEventListener("click", () => applyAdminSecurityMode("open"));
 
 async function loadAdminMemberships() {
   const root=$("adminMembershipList");
@@ -1128,7 +1180,7 @@ start().catch(err => {
 </script>
 <script>
 (()=> {
-  const ids=["adminMembershipArea","adminRequirementsArea","adminSellersArea","adminUsersArea","adminVerificationArea","adminProductsArea","adminRfqArea","adminMessagesArea"];
+  const ids=["adminSecurityArea","adminMembershipArea","adminRequirementsArea","adminSellersArea","adminUsersArea","adminVerificationArea","adminProductsArea","adminRfqArea","adminMessagesArea"];
   const showAll=document.getElementById("adminShowAllBtn");
   if(showAll)showAll.addEventListener("click",()=>{
     ids.forEach(id=>{
