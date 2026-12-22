@@ -297,6 +297,9 @@ revoke all on function public.can_access_bid_conversation(uuid) from public;
 grant execute on function public.can_access_bid_conversation(uuid) to authenticated;
 
 -- Requirement bids
+-- Remove the legacy permissive Admin policy explicitly. PostgreSQL ORs permissive
+-- policies, so leaving this policy in place would bypass the active-account check.
+drop policy if exists "Private requirement bids: owner seller or admin" on public.requirement_bids;
 drop policy if exists "Requirement owner and bidding seller can view bids" on public.requirement_bids;
 create policy "Requirement owner and bidding seller can view bids"
 on public.requirement_bids for select to authenticated
@@ -305,6 +308,7 @@ using (
   and (
     seller_id = auth.uid()
     or public.is_owner_of_requirement(requirement_id)
+    or public.is_trusted_marketplace_admin()
   )
 );
 
