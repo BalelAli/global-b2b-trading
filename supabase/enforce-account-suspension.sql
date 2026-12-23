@@ -15,13 +15,16 @@ security definer
 set search_path = ''
 as $$
   select
-    auth.uid() is null
-    or exists (
-      select 1
-      from public.profiles p
-      where p.id = auth.uid()
-        and coalesce(p.account_status, 'active') = 'active'
-        and p.role in ('buyer', 'seller', 'admin')
+    public.is_site_maintenance_access_allowed()
+    and (
+      auth.uid() is null
+      or exists (
+        select 1
+        from public.profiles p
+        where p.id = auth.uid()
+          and coalesce(p.account_status, 'active') = 'active'
+          and p.role in ('buyer', 'seller', 'admin')
+      )
     );
 $$;
 revoke all on function public.is_current_user_active() from public;
