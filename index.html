@@ -85,6 +85,25 @@ footer{text-align:center;color:var(--muted);padding:28px;border-top:1px solid va
   <p id="installStatus" role="status" aria-live="polite"></p>
 </section>
 <main class="wrap">
+  <section class="steps" id="marketplace-value">
+    <h2>Find the right trade partner — not just another listing</h2>
+    <p class="muted">One sourcing space for buyers who need reliable quotations and suppliers who want relevant business opportunities.</p>
+    <div class="grid">
+      <article class="card">
+        <h3>For Buyers — Source with confidence</h3>
+        <p class="muted">Publish your requirement for free, receive private supplier quotations, compare price, MOQ and lead time, then talk directly with shortlisted suppliers.</p>
+        <ul class="muted"><li>Post one clear buying brief</li><li>Compare supplier offers privately</li><li>Keep your sourcing conversations in one place</li></ul>
+        <p><a class="button-link" href="#account" data-account-role="buyer">Join free as a Buyer</a></p>
+      </article>
+      <article class="card">
+        <h3>For Suppliers — Find buyers who need your products</h3>
+        <p class="muted">Showcase your products, discover open buyer requirements and find potential matches based on your product categories and specifications.</p>
+        <ul class="muted"><li>Display your company and product catalogue</li><li>Discover relevant buyer demand</li><li>Send private quotations when membership is active</li></ul>
+        <p><a class="button-link" href="#account" data-account-role="seller">Join as a Supplier</a></p>
+      </article>
+    </div>
+    <p class="muted">Registration and browsing are free. Seller membership is only needed to submit bids and privately contact buyers.</p>
+  </section>
   <div class="notice">A global B2B sourcing marketplace for clothing brands, importers, wholesalers and textile buyers. Discover apparel products and connect with garment manufacturers and textile suppliers, including Bangladesh-based factories. Buyers can publish sourcing requirements and compare supplier quotations; sellers can present products and respond to relevant demand. Create a buyer account or register as a seller to get started. Seller membership options and approval status are shown in the seller dashboard. If registration has a problem, a message will appear below the form. Marketplace messages are private from other members, but authorized administrators may review conversation participants and message histories. Do not share passwords or payment credentials in marketplace messages.</div>
   <section id="sourcing-categories" class="steps">
     <h2>Explore Apparel &amp; Textile Sourcing Categories</h2>
@@ -483,5 +502,13 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
 })();
 </script>
 
+<script>
+document.querySelectorAll("[data-account-role]").forEach(link=>{
+  link.addEventListener("click",()=>{
+    const role=document.getElementById("role");
+    if(role)role.value=link.dataset.accountRole;
+  });
+});
+</script>
 </body>
 </html>
