@@ -76,6 +76,17 @@ textarea{min-height:88px;resize:vertical}
 <main>
   <div class="welcome"><h1 id="welcomeTitle">Your dashboard</h1><p id="welcomeSub">Loading your account…</p><div id="settings" class="profile-tools hidden"><div id="profileAvatar" class="profile-avatar" aria-label="Profile picture"></div><div><button type="button" id="profileUploadBtn" class="profile-upload-btn">📷 Change profile picture</button><input type="file" id="profilePictureInput" accept="image/jpeg,image/png,image/webp"><p class="muted">JPG, PNG or WebP · Maximum 2 MB</p></div></div></div>
   <div id="pageStatus" class="status" role="status" aria-live="polite"></div>
+<section id="smartMatchArea" class="hidden">
+  <article class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div><h2 style="margin-bottom:3px">Smart Sourcing Matches</h2><p class="muted" style="margin:0">Relevant opportunities selected from your products and buying needs.</p></div>
+      <button type="button" class="secondary" id="smartMatchRefresh">↻ Find matches</button>
+    </div>
+    <div id="smartMatchSummary" class="muted" style="margin:12px 0">Finding relevant matches…</div>
+    <div id="smartMatchResults"><div class="empty">Preparing your recommendations…</div></div>
+    <p class="muted" style="margin:10px 0 0">Matches are suggestions based on category and product keywords, not a guarantee of supplier suitability.</p>
+  </article>
+</section>
 <section id="personalActivityArea" class="hidden">
   <article class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
@@ -467,6 +478,51 @@ $("adminOverviewRefresh").addEventListener("click",async()=>{
   finally{button.disabled=false;}
 });
 
+function smartMatchTokens(value){
+  const stop=new Set(["and","the","for","with","from","your","our","product","products","buyer","seller","supply","supplier","requirement","need","available","good","quality","new","other","textile","apparel","garment"]);
+  return new Set(String(value||"").toLowerCase().replace(/[^a-z0-9]+/g," ").split(/\\s+/).filter(x=>x.length>2&&!stop.has(x)));
+}
+function smartMatchScore(left,right){
+  const a=smartMatchTokens(left),b=smartMatchTokens(right);let shared=0;
+  for(const token of a)if(b.has(token))shared++;
+  const exactCategory=String(left||"").trim().toLowerCase()===String(right||"").trim().toLowerCase();
+  return exactCategory?10:shared;
+}
+async function loadSmartMatches(){
+  const root=$("smartMatchResults"),summary=$("smartMatchSummary");
+  if(!root||!currentProfile||currentProfile.role==="admin")return;
+  root.innerHTML='<div class="empty">Finding relevant matches…</div>';
+  let matches=[];
+  if(currentProfile.role==="seller"){
+    const [mine,needs]=await Promise.all([
+      db.from("products").select("name,category,description").eq("seller_id",currentUser.id).eq("status","active"),
+      db.from("buyer_requirements").select("id,title,category,description,quantity,currency,destination_country,target_price,created_at").eq("status","open").order("created_at",{ascending:false}).limit(100)
+    ]);
+    const error=[mine,needs].find(x=>x.error);if(error){summary.textContent="Could not prepare matches: "+error.error.message;root.innerHTML="";return;}
+    matches=(needs.data||[]).map(r=>{
+      const score=Math.max(0,...(mine.data||[]).map(p=>Math.max(smartMatchScore(p.category,r.category),smartMatchScore(p.name+" "+p.description,r.title+" "+r.description))));
+      return {...r,score};
+    }).filter(x=>x.score>=2).sort((a,b)=>b.score-a.score||new Date(b.created_at)-new Date(a.created_at)).slice(0,4);
+    summary.textContent=mine.data.length?"Compared "+mine.data.length+" active product(s) with open buyer requirements.":"Publish an active product to get more relevant buyer matches.";
+    root.innerHTML=matches.length?matches.map(r=>'<div class="product" style="margin:9px 0"><strong>'+esc(r.title)+'</strong><p class="muted">'+esc(r.category)+' · Qty '+esc(r.quantity)+' · '+esc(r.destination_country||"Destination open")+'</p><p>'+(r.target_price!==null?"Target: "+esc(r.currency)+" "+esc(r.target_price)+" / unit":"Open to offers")+'</p><p class="muted">Potential match · Posted '+new Date(r.created_at).toLocaleDateString()+'</p><button type="button" class="secondary" data-match-requirement="'+esc(r.id)+'">View requirement & quote</button></div>').join(""):'<div class="empty">No strong matches yet. Add clearer product categories, names and specifications, or check again when new buyers post requirements.</div>';
+    root.querySelectorAll("[data-match-requirement]").forEach(btn=>btn.addEventListener("click",()=>{const card=document.querySelector('#openRequirements [data-requirement-id="'+CSS.escape(btn.dataset.matchRequirement)+'"]');if(card){card.scrollIntoView({behavior:"smooth",block:"center"});card.style.outline="3px solid #f0b429";setTimeout(()=>card.style.outline="",1800);}else setStatus("Open Buyer Requirements to view this opportunity.");}));
+  }else{
+    const [needs,products]=await Promise.all([
+      db.from("buyer_requirements").select("category,title,description").eq("buyer_id",currentUser.id).order("created_at",{ascending:false}).limit(20),
+      db.from("products").select("id,name,category,description,min_order_qty,price,currency,country,created_at").eq("status","active").order("created_at",{ascending:false}).limit(100)
+    ]);
+    const error=[needs,products].find(x=>x.error);if(error){summary.textContent="Could not prepare matches: "+error.error.message;root.innerHTML="";return;}
+    matches=(products.data||[]).map(p=>{
+      const score=Math.max(0,...(needs.data||[]).map(r=>Math.max(smartMatchScore(r.category,p.category),smartMatchScore(r.title+" "+r.description,p.name+" "+p.description))));
+      return {...p,score};
+    }).filter(x=>x.score>=2).sort((a,b)=>b.score-a.score||new Date(b.created_at)-new Date(a.created_at)).slice(0,4);
+    summary.textContent=needs.data.length?"Compared your "+needs.data.length+" buying requirement(s) with active supplier products.":"Post a buying requirement to receive more relevant supplier matches.";
+    root.innerHTML=matches.length?matches.map(p=>'<div class="product" style="margin:9px 0"><strong>'+esc(p.name)+'</strong><p class="muted">'+esc(p.category)+' · '+esc(p.country)+' · MOQ '+esc(p.min_order_qty)+'</p><p>'+(p.price!==null?esc(p.currency)+" "+esc(p.price)+" / unit":"Price on request")+'</p><p class="muted">Potential match · '+new Date(p.created_at).toLocaleDateString()+'</p><button type="button" class="secondary" data-match-product="'+esc(p.id)+'">View product & request quote</button></div>').join(""):'<div class="empty">No strong matches yet. Post a more detailed requirement or explore all supplier products.</div>';
+    root.querySelectorAll("[data-match-product]").forEach(btn=>btn.addEventListener("click",()=>{const card=document.querySelector('#marketProducts [data-product-id="'+CSS.escape(btn.dataset.matchProduct)+'"]');if(card){card.scrollIntoView({behavior:"smooth",block:"center"});card.style.outline="3px solid #f0b429";setTimeout(()=>card.style.outline="",1800);card.querySelector("form")?.scrollIntoView({behavior:"smooth",block:"center"});}else setStatus("Open Find Products to view this supplier listing.");}));
+  }
+}
+$("smartMatchRefresh").addEventListener("click",async()=>{const b=$("smartMatchRefresh");b.disabled=true;try{await loadSmartMatches();}catch(e){setStatus("Could not refresh matches: "+e.message);}finally{b.disabled=false;}});
+
 async function loadPersonalActivity() {
   const stats=$("personalActivityStats"), feed=$("personalActivityFeed");
   if(!stats||!feed||!currentProfile||currentProfile.role==="admin")return;
@@ -529,6 +585,7 @@ async function loadProfile() {
   }
   currentProfile = data;
   if(data.role==="buyer"||data.role==="seller") $("personalActivityArea").classList.remove("hidden");
+  if(data.role==="buyer"||data.role==="seller") $("smartMatchArea").classList.remove("hidden");
   let isVerified=false;
   try { const verification=await db.rpc("get_public_verification",{p_user_ids:[data.id]}); isVerified=!!(verification.data||[]).some(v=>v.id===data.id&&v.is_verified); } catch(_e){}
   if (data.role !== "admin" && data.account_status === "suspended") {
@@ -570,6 +627,7 @@ async function loadProfile() {
     await loadPersonalActivity();
     await loadSellerData();
     await loadOpenRequirements();
+    await loadSmartMatches();
     scrollToDashboardHash(data.role);
   } else if (data.role === "buyer") {
     $("buyerArea").classList.remove("hidden");
@@ -578,6 +636,7 @@ async function loadProfile() {
     await loadBuyerData();
     await loadPersonalActivity();
     await loadMyRequirements();
+    await loadSmartMatches();
     await loadSellerFeed();
     scrollToDashboardHash(data.role);
   } else {
