@@ -76,6 +76,18 @@ textarea{min-height:88px;resize:vertical}
 <main>
   <div class="welcome"><h1 id="welcomeTitle">Your dashboard</h1><p id="welcomeSub">Loading your account…</p><div id="settings" class="profile-tools hidden"><div id="profileAvatar" class="profile-avatar" aria-label="Profile picture"></div><div><button type="button" id="profileUploadBtn" class="profile-upload-btn">📷 Change profile picture</button><input type="file" id="profilePictureInput" accept="image/jpeg,image/png,image/webp"><p class="muted">JPG, PNG or WebP · Maximum 2 MB</p></div></div></div>
   <div id="pageStatus" class="status" role="status" aria-live="polite"></div>
+<section id="personalActivityArea" class="hidden">
+  <article class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div><h2 style="margin-bottom:3px">Your Activity & Updates</h2><p class="muted" style="margin:0">A quick summary of your marketplace activity and latest updates.</p></div>
+      <button type="button" class="secondary" id="personalActivityRefresh">↻ Refresh</button>
+    </div>
+    <div id="personalActivityStats" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin-top:16px"><div class="empty">Loading your activity…</div></div>
+    <h3 style="margin-top:18px">Recent updates</h3>
+    <div id="personalActivityFeed"><div class="empty">Loading recent updates…</div></div>
+    <p class="muted" style="margin:10px 0 0">This panel shows activity available to your account. It does not expose another seller’s private bid or contact details.</p>
+  </article>
+</section>
 <section id="adminOverviewArea" class="hidden">
   <article class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
@@ -455,6 +467,51 @@ $("adminOverviewRefresh").addEventListener("click",async()=>{
   finally{button.disabled=false;}
 });
 
+async function loadPersonalActivity() {
+  const stats=$("personalActivityStats"), feed=$("personalActivityFeed");
+  if(!stats||!feed||!currentProfile||currentProfile.role==="admin")return;
+  stats.innerHTML='<div class="empty">Refreshing your activity…</div>';
+  const events=[];
+  const metric=(label,value)=>'<div class="product" style="margin:0;padding:13px"><div class="muted">'+esc(label)+'</div><div style="font-size:25px;font-weight:850;color:#102a43">'+esc(value)+'</div></div>';
+  if(currentProfile.role==="seller"){
+    const [products,rfqs,bids]=await Promise.all([
+      db.from("products").select("id,status").eq("seller_id",currentUser.id),
+      db.from("rfqs").select("id,status,seller_reply,seller_replied_at,created_at,products(name)").order("created_at",{ascending:false}).limit(20),
+      db.from("requirement_bids").select("id,created_at").eq("seller_id",currentUser.id)
+    ]);
+    const error=[products,rfqs,bids].find(x=>x.error);
+    if(error){stats.innerHTML='<div class="empty">Activity summary unavailable: '+esc(error.error.message)+'</div>';feed.innerHTML="";return;}
+    const active=(products.data||[]).filter(x=>x.status==="active").length;
+    const replied=(rfqs.data||[]).filter(x=>!!x.seller_reply).length;
+    const newInquiries=(rfqs.data||[]).filter(x=>x.status==="new").length;
+    stats.innerHTML=[metric("Active products",active),metric("Total products",(products.data||[]).length),metric("Buyer inquiries",(rfqs.data||[]).length),metric("Your requirement bids",(bids.data||[]).length)].join("");
+    (rfqs.data||[]).forEach(x=>events.push({date:x.seller_replied_at||x.created_at,text:(x.seller_reply?"You replied to a buyer about ":"New buyer inquiry about ")+(x.products?.name||"your product")}));
+    if(newInquiries)events.unshift({date:new Date().toISOString(),text:newInquiries+" buyer inquiry/inquiries need your attention."});
+    if(!events.length)events.push({date:null,text:"No buyer inquiries yet. Keep your product listings clear and up to date."});
+  }else if(currentProfile.role==="buyer"){
+    const [requirements,rfqs]=await Promise.all([
+      db.from("buyer_requirements").select("id,title,status,created_at").eq("buyer_id",currentUser.id).order("created_at",{ascending:false}),
+      db.from("rfqs").select("id,status,seller_reply,seller_replied_at,created_at,products(name)").eq("buyer_id",currentUser.id).order("created_at",{ascending:false})
+    ]);
+    const error=[requirements,rfqs].find(x=>x.error);
+    if(error){stats.innerHTML='<div class="empty">Activity summary unavailable: '+esc(error.error.message)+'</div>';feed.innerHTML="";return;}
+    const ids=(requirements.data||[]).map(x=>x.id);
+    let bids=[];
+    if(ids.length){const result=await db.from("requirement_bids").select("id,requirement_id,created_at").in("requirement_id",ids);if(result.error){stats.innerHTML='<div class="empty">Activity summary unavailable: '+esc(result.error.message)+'</div>';feed.innerHTML="";return;}bids=result.data||[];}
+    stats.innerHTML=[metric("Your requirements",ids.length),metric("Open requirements",(requirements.data||[]).filter(x=>x.status==="open").length),metric("Seller bids received",bids.length),metric("Quotation requests",(rfqs.data||[]).length)].join("");
+    (requirements.data||[]).forEach(x=>events.push({date:x.created_at,text:"You posted a requirement: "+x.title}));
+    (rfqs.data||[]).forEach(x=>events.push({date:x.seller_replied_at||x.created_at,text:(x.seller_reply?"Seller replied about ":"Quotation request sent for ")+(x.products?.name||"a product")}));
+    if(!events.length)events.push({date:null,text:"No activity yet. Browse suppliers or post your first buying requirement."});
+  }
+  events.sort((a,b)=>new Date(b.date||0)-new Date(a.date||0));
+  feed.innerHTML=events.slice(0,6).map(x=>'<div class="product" style="margin:8px 0;padding:11px 13px"><strong>'+esc(x.text)+'</strong>'+(x.date?'<p class="muted" style="margin:3px 0 0">'+new Date(x.date).toLocaleString()+'</p>':'')+'</div>').join("");
+}
+$("personalActivityRefresh").addEventListener("click",async()=>{
+  const button=$("personalActivityRefresh");button.disabled=true;
+  try{await loadPersonalActivity();}catch(error){setStatus("Could not refresh activity: "+error.message);}
+  finally{button.disabled=false;}
+});
+
 async function loadProfile() {
   const {data,error} = await db.from("profiles").select("id,role,full_name,company_name,country,account_status,avatar_path").eq("id",currentUser.id).single();
   if (error && error.code === "PGRST116") {
@@ -471,6 +528,7 @@ async function loadProfile() {
     return;
   }
   currentProfile = data;
+  if(data.role==="buyer"||data.role==="seller") $("personalActivityArea").classList.remove("hidden");
   let isVerified=false;
   try { const verification=await db.rpc("get_public_verification",{p_user_ids:[data.id]}); isVerified=!!(verification.data||[]).some(v=>v.id===data.id&&v.is_verified); } catch(_e){}
   if (data.role !== "admin" && data.account_status === "suspended") {
@@ -509,6 +567,7 @@ async function loadProfile() {
     $("sellerMembershipArea").classList.remove("hidden");
     scrollToDashboardHash(data.role);
     await loadSellerMembership();
+    await loadPersonalActivity();
     await loadSellerData();
     await loadOpenRequirements();
     scrollToDashboardHash(data.role);
@@ -517,6 +576,7 @@ async function loadProfile() {
     $("sellerFeedArea").classList.remove("hidden");
     scrollToDashboardHash(data.role);
     await loadBuyerData();
+    await loadPersonalActivity();
     await loadMyRequirements();
     await loadSellerFeed();
     scrollToDashboardHash(data.role);
