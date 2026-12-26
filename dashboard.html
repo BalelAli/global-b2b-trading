@@ -76,6 +76,18 @@ textarea{min-height:88px;resize:vertical}
 <main>
   <div class="welcome"><h1 id="welcomeTitle">Your dashboard</h1><p id="welcomeSub">Loading your account…</p><div id="settings" class="profile-tools hidden"><div id="profileAvatar" class="profile-avatar" aria-label="Profile picture"></div><div><button type="button" id="profileUploadBtn" class="profile-upload-btn">📷 Change profile picture</button><input type="file" id="profilePictureInput" accept="image/jpeg,image/png,image/webp"><p class="muted">JPG, PNG or WebP · Maximum 2 MB</p></div></div></div>
   <div id="pageStatus" class="status" role="status" aria-live="polite"></div>
+<section id="adminOverviewArea" class="hidden">
+  <article class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div><h2 style="margin-bottom:3px">Admin Overview</h2><p class="muted" style="margin:0">Live marketplace summary from Supabase. Private account details are not shown here.</p></div>
+      <button type="button" class="secondary" id="adminOverviewRefresh">↻ Refresh overview</button>
+    </div>
+    <div id="adminOverviewStats" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin-top:16px"><div class="empty">Loading marketplace summary…</div></div>
+    <h3 style="margin-top:20px">Recent registrations</h3>
+    <div id="adminOverviewSignups"><div class="empty">Loading recent registrations…</div></div>
+    <p id="adminOverviewUpdated" class="muted" style="margin:12px 0 0"></p>
+  </article>
+</section>
 <div id="adminQuickNav" class="hidden"><button type="button" id="adminShowAllBtn">All Sections</button><button type="button" data-admin-jump="adminSecurityArea">🔒 Security</button><button type="button" data-admin-jump="adminMessagesArea">✉ Messages</button><button type="button" data-admin-jump="adminUsersArea">👥 Users</button><button type="button" data-admin-jump="adminRequirementsArea">▤ Requirements</button><button type="button" data-admin-jump="adminMembershipArea">💳 Membership</button><button type="button" data-admin-jump="adminVerificationArea">✓ Verification</button><button type="button" data-admin-jump="adminProductsArea">▦ Products</button><button type="button" data-admin-jump="adminRfqArea">RFQ</button><button type="button" data-admin-jump="adminSellersArea">Seller Management</button></div>
   <section id="adminSecurityArea" class="hidden">
     <article class="card">
@@ -402,6 +414,47 @@ async function loadBuyerFeed() {
   }));
 }
 
+async function loadAdminOverview() {
+  const statsRoot=$("adminOverviewStats"), signupsRoot=$("adminOverviewSignups"), updated=$("adminOverviewUpdated");
+  if(!statsRoot||!signupsRoot)return;
+  statsRoot.innerHTML='<div class="empty">Refreshing marketplace summary…</div>';
+  const [usersResult,requirementsResult,membershipsResult,rfqsResult,productsResult,messagesResult]=await Promise.all([
+    db.rpc("admin_list_user_directory"),
+    db.rpc("admin_list_requirements"),
+    db.rpc("admin_list_seller_memberships"),
+    db.rpc("admin_list_rfqs"),
+    db.from("products").select("id,status"),
+    db.rpc("admin_list_message_conversations")
+  ]);
+  const errors=[usersResult,requirementsResult,membershipsResult,rfqsResult,productsResult,messagesResult].filter(x=>x.error);
+  const users=usersResult.data||[], requirements=requirementsResult.data||[], memberships=membershipsResult.data||[], rfqs=rfqsResult.data||[], products=productsResult.data||[], conversations=messagesResult.data||[];
+  const buyers=users.filter(u=>u.role==="buyer"), sellers=users.filter(u=>u.role==="seller");
+  const openRequirements=requirements.filter(r=>r.status==="open").length;
+  const pendingMemberships=memberships.filter(m=>m.status==="pending").length;
+  const activeProducts=products.filter(p=>p.status==="active").length;
+  const totalMessages=conversations.reduce((sum,c)=>sum+(Number(c.message_count)||0),0);
+  const metrics=[
+    ["Buyers",buyers.length],["Sellers",sellers.length],["Active products",activeProducts],
+    ["Open requirements",openRequirements],["Pending memberships",pendingMemberships],
+    ["RFQ requests",rfqs.length],["Private messages",totalMessages]
+  ];
+  statsRoot.innerHTML=metrics.map(([label,value])=>'<div class="product" style="margin:0;padding:15px"><div class="muted">'+esc(label)+'</div><div style="font-size:27px;line-height:1.25;font-weight:850;color:#102a43;margin-top:5px">'+esc(value)+'</div></div>').join("");
+  const recent=[...users].filter(u=>u.role==="buyer"||u.role==="seller").sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,5);
+  signupsRoot.innerHTML=recent.length?recent.map(u=>'<div class="product" style="margin:8px 0;padding:12px"><strong>'+esc(u.company_name||"Company not provided")+'</strong><p class="muted" style="margin:3px 0">'+esc(u.role.toUpperCase())+' · '+esc(u.country||"Country not provided")+' · Registered '+(u.created_at?new Date(u.created_at).toLocaleString():"Date unavailable")+'</p></div>').join(""):'<div class="empty">No buyer or seller registrations yet.</div>';
+  if(errors.length){
+    const labels=["users","requirements","memberships","RFQs","products","messages"];
+    const failed=errors.map(e=>e.error?.message||"Unknown error").join(" · ");
+    updated.textContent="Some figures may be incomplete because one or more sections could not load: "+failed;
+  }else{
+    updated.textContent="All overview sections loaded successfully · Updated "+new Date().toLocaleString();
+  }
+}
+$("adminOverviewRefresh").addEventListener("click",async()=>{
+  const button=$("adminOverviewRefresh");button.disabled=true;
+  try{await loadAdminOverview();}catch(error){setStatus("Could not refresh admin overview: "+error.message);}
+  finally{button.disabled=false;}
+});
+
 async function loadProfile() {
   const {data,error} = await db.from("profiles").select("id,role,full_name,company_name,country,account_status,avatar_path").eq("id",currentUser.id).single();
   if (error && error.code === "PGRST116") {
@@ -431,7 +484,7 @@ async function loadProfile() {
   if (data.role === "buyer" || data.role === "seller" || data.role === "admin") { $("settings").classList.remove("hidden"); renderProfileAvatar(); }
   if (data.role === "buyer" || data.role === "admin") $("buyerPortalBtn").classList.remove("hidden");
   if (data.role === "seller" || data.role === "admin") $("sellerPortalBtn").classList.remove("hidden");
-  if (data.role === "admin") { $("adminQuickNav").classList.remove("hidden"); $("messagesBtn").classList.add("hidden");
+  if (data.role === "admin") { $("adminQuickNav").classList.remove("hidden"); $("adminOverviewArea").classList.remove("hidden"); $("messagesBtn").classList.add("hidden");
     $("adminSecurityArea").classList.remove("hidden");
     await loadAdminSecurityControls();
     $("buyerArea").classList.remove("hidden");
@@ -447,7 +500,7 @@ async function loadProfile() {
     $("adminVerificationArea").classList.remove("hidden");
     $("adminMessagesArea").classList.remove("hidden");
     scrollToDashboardHash(data.role);
-    await Promise.all([loadAdminMemberships(), loadAdminRequirements(), loadAdminSellers(), loadAdminUsers(), loadAdminUserAudit(), loadAdminProducts(), loadAdminRfqs(), loadAdminVerification(), loadAdminMessageMonitoring(), loadBuyerData(), loadMyRequirements(), loadSellerData(), loadOpenRequirements(), loadSellerFeed(), loadBuyerFeed()]);
+    await Promise.all([loadAdminOverview(), loadAdminMemberships(), loadAdminRequirements(), loadAdminSellers(), loadAdminUsers(), loadAdminUserAudit(), loadAdminProducts(), loadAdminRfqs(), loadAdminVerification(), loadAdminMessageMonitoring(), loadBuyerData(), loadMyRequirements(), loadSellerData(), loadOpenRequirements(), loadSellerFeed(), loadBuyerFeed()]);
     scrollToDashboardHash(data.role);
     return;
   }
