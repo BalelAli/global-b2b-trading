@@ -480,7 +480,7 @@ $("adminOverviewRefresh").addEventListener("click",async()=>{
 
 function smartMatchTokens(value){
   const stop=new Set(["and","the","for","with","from","your","our","product","products","buyer","seller","supply","supplier","requirement","need","available","good","quality","new","other","textile","apparel","garment"]);
-  return new Set(String(value||"").toLowerCase().replace(/[^a-z0-9]+/g," ").split(/\\s+/).filter(x=>x.length>2&&!stop.has(x)));
+  return new Set(String(value||"").toLowerCase().replace(/[^a-z0-9]+/g," ").split(/\s+/).filter(x=>x.length>2&&!stop.has(x)));
 }
 function smartMatchScore(left,right){
   const a=smartMatchTokens(left),b=smartMatchTokens(right);let shared=0;
