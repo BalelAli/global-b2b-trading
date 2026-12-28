@@ -265,7 +265,7 @@ textarea{min-height:88px;resize:vertical}
           <div class="formgrid"><div><label for="minQty">Minimum order quantity (MOQ)</label><input id="minQty" type="number" min="1" step="1" value="100" required><small class="muted">Smallest quantity you can supply per order.</small></div><div><label for="productPrice">Indicative unit price (optional)</label><input id="productPrice" type="number" min="0" step="0.01" placeholder="e.g. 4.50"></div></div>
           <label for="productCurrency">Currency</label><select id="productCurrency"><option value="USD">USD</option><option value="EUR">EUR</option><option value="BDT">BDT</option><option value="GBP">GBP</option></select>
           <label for="productImages">Upload product pictures (up to 5)</label><input id="productImages" type="file" accept="image/jpeg,image/png,image/webp" multiple><small class="muted">JPG, PNG or WEBP · Maximum 5 pictures · 5 MB each.</small>
-          <button id="addProductBtn" type="submit" style="margin-top:14px">Publish product</button>
+          <input type="hidden" id="editingProductId" value=""><button id="addProductBtn" type="submit" style="margin-top:14px">Publish product</button> <button id="cancelProductEditBtn" type="button" class="secondary hidden">Cancel edit</button>
         </form>
       </article>
       <article class="card" id="sellerProductsCard"><h2>My listed products</h2><div id="sellerProducts" class="muted">Loading…</div></article>
@@ -1091,8 +1091,16 @@ async function loadSellerData() {
   if (products.error) throw new Error("Products table is not ready: " + products.error.message);
   if (rfqs.error) throw new Error("Could not load buyer inquiries: " + rfqs.error.message);
   $("sellerProducts").innerHTML = products.data.length ? products.data.map(p =>
-    '<div class="product"><strong>'+esc(p.name)+'</strong> <span class="pill">'+esc(p.status)+'</span><p class="muted">'+esc(p.category)+' · MOQ '+esc(p.min_order_qty)+' · '+esc(p.country)+'</p><p>'+esc(p.description)+'</p><p class="muted">'+(p.price ? esc(p.currency)+' '+esc(p.price) : 'Price on request')+'</p><button type="button" class="secondary productStatusBtn" data-id="'+esc(p.id)+'" data-status="'+esc(p.status)+'">'+(p.status === 'active' ? 'Pause listing' : 'Reactivate listing')+'</button></div>'
+    '<div class="product"><strong>'+esc(p.name)+'</strong> <span class="pill">'+esc(p.status)+'</span><p class="muted">'+esc(p.category)+' · MOQ '+esc(p.min_order_qty)+' · '+esc(p.country)+'</p><p>'+esc(p.description)+'</p><p class="muted">'+(p.price ? esc(p.currency)+' '+esc(p.price) : 'Price on request')+'</p><button type="button" class="secondary productEditBtn" data-id="'+esc(p.id)+'">Edit product</button> <button type="button" class="secondary productStatusBtn" data-id="'+esc(p.id)+'" data-status="'+esc(p.status)+'">'+(p.status === 'active' ? 'Pause listing' : 'Reactivate listing')+'</button></div>'
   ).join("") : '<div class="empty">You have not published any products yet.</div>';
+  $("sellerProducts").querySelectorAll(".productEditBtn").forEach(button => button.addEventListener("click", () => {
+    const p=products.data.find(item=>item.id===button.dataset.id);if(!p)return;
+    $("editingProductId").value=p.id;$("productName").value=p.name||"";$("productCategory").value=p.category||"";$("productCountry").value=p.country||"";
+    $("productDescription").value=p.description||"";$("minQty").value=p.min_order_qty??100;$("productPrice").value=p.price??"";$("productCurrency").value=p.currency||"USD";
+    $("addProductBtn").textContent="Save product changes";$("cancelProductEditBtn").classList.remove("hidden");
+    $("productForm").scrollIntoView({behavior:"smooth",block:"start"});$("productName").focus();
+    setStatus("Editing product. Upload new pictures only if you want to replace the current pictures.");
+  }));
   $("sellerProducts").querySelectorAll(".productStatusBtn").forEach(button => button.addEventListener("click", async () => {
     button.disabled = true;
     const nextStatus = button.dataset.status === "active" ? "inactive" : "active";
@@ -1183,42 +1191,53 @@ async function loadBuyerData() {
   }));
 }
 
+$("cancelProductEditBtn").addEventListener("click",()=>{
+  $("editingProductId").value="";$("productForm").reset();$("minQty").value=100;$("addProductBtn").textContent="Publish product";$("cancelProductEditBtn").classList.add("hidden");setStatus("Product edit cancelled.");
+});
 $("productForm").addEventListener("submit", async e => {
   e.preventDefault();
-  const btn=$("addProductBtn"),files=[...$("productImages").files];
+  const btn=$("addProductBtn"),files=[...$("productImages").files],editingId=$("editingProductId").value;
   if(files.length>5){setStatus("Please select no more than 5 product pictures.");return;}
   const allowed=["image/jpeg","image/png","image/webp"];
   if(files.some(file=>!allowed.includes(file.type)||file.size>5*1024*1024)){setStatus("Each picture must be JPG, PNG or WEBP and no larger than 5 MB.");return;}
-  btn.disabled=true;setStatus("Publishing product and uploading pictures…");
+  btn.disabled=true;setStatus(editingId?"Saving product changes…":"Publishing product and uploading pictures…");
   const price=$("productPrice").value;
-  const {data:product,error}=await db.from("products").insert({
-    seller_id:currentUser.id,name:$("productName").value.trim(),category:$("productCategory").value.trim(),
+  const payload={name:$("productName").value.trim(),category:$("productCategory").value.trim(),
     country:$("productCountry").value.trim(),description:$("productDescription").value.trim(),
-    min_order_qty:Number($("minQty").value),price:price?Number(price):null,currency:$("productCurrency").value
-  }).select("id").single();
+    min_order_qty:Number($("minQty").value),price:price?Number(price):null,currency:$("productCurrency").value};
+  let productId=editingId;
+  if(editingId){
+    const {data,error}=await db.from("products").update(payload).eq("id",editingId).eq("seller_id",currentUser.id).select("id").maybeSingle();
+    if(error||!data){btn.disabled=false;setStatus("Could not update product: "+(error?.message||"Product not found or access denied."));return;}
+    productId=data.id;
+  }else{
+    const {data:product,error}=await db.from("products").insert({...payload,seller_id:currentUser.id}).select("id").single();
+    if(error){btn.disabled=false;setStatus("Could not publish product: "+error.message);return;}
+    productId=product.id;
+  }
   if(error){btn.disabled=false;setStatus("Could not publish product: "+error.message);return;}
   const uploaded=[];
   for(let i=0;i<files.length;i++){
     const file=files[i],ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
-    const path=currentUser.id+"/"+product.id+"/"+Date.now()+"-"+i+"."+ext;
+    const path=currentUser.id+"/"+productId+"/"+Date.now()+"-"+i+"."+ext;
     const {error:uploadError}=await db.storage.from("product-images").upload(path,file,{contentType:file.type,upsert:false});
     if(uploadError){
       if(uploaded.length)await db.storage.from("product-images").remove(uploaded);
-      await db.from("products").delete().eq("id",product.id).eq("seller_id",currentUser.id);
+      if(!editingId)await db.from("products").delete().eq("id",productId).eq("seller_id",currentUser.id);
       btn.disabled=false;setStatus("Picture upload failed; product was not published. "+uploadError.message);return;
     }
     uploaded.push(path);
   }
   if(uploaded.length){
-    const {error:updateError}=await db.from("products").update({image_paths:uploaded}).eq("id",product.id).eq("seller_id",currentUser.id);
+    const {error:updateError}=await db.from("products").update({image_paths:uploaded}).eq("id",productId).eq("seller_id",currentUser.id);
     if(updateError){
       await db.storage.from("product-images").remove(uploaded);
       await db.from("products").delete().eq("id",product.id).eq("seller_id",currentUser.id);
       btn.disabled=false;setStatus("Could not save product pictures; product was not published. "+updateError.message);return;
     }
   }
-  btn.disabled=false;$("productForm").reset();$("minQty").value=100;
-  setStatus("Product published successfully with "+uploaded.length+" picture(s).");
+  btn.disabled=false;$("productForm").reset();$("minQty").value=100;$("editingProductId").value="";$("addProductBtn").textContent="Publish product";$("cancelProductEditBtn").classList.add("hidden");
+  setStatus(editingId?"Product updated successfully.":"Product published successfully with "+uploaded.length+" picture(s).");
   await loadSellerData();
 });
 
