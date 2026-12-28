@@ -1215,7 +1215,6 @@ $("productForm").addEventListener("submit", async e => {
     if(error){btn.disabled=false;setStatus("Could not publish product: "+error.message);return;}
     productId=product.id;
   }
-  if(error){btn.disabled=false;setStatus("Could not publish product: "+error.message);return;}
   const uploaded=[];
   for(let i=0;i<files.length;i++){
     const file=files[i],ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
@@ -1232,8 +1231,8 @@ $("productForm").addEventListener("submit", async e => {
     const {error:updateError}=await db.from("products").update({image_paths:uploaded}).eq("id",productId).eq("seller_id",currentUser.id);
     if(updateError){
       await db.storage.from("product-images").remove(uploaded);
-      await db.from("products").delete().eq("id",product.id).eq("seller_id",currentUser.id);
-      btn.disabled=false;setStatus("Could not save product pictures; product was not published. "+updateError.message);return;
+      if(!editingId)await db.from("products").delete().eq("id",productId).eq("seller_id",currentUser.id);
+      btn.disabled=false;setStatus(editingId?"Product details were saved, but the new pictures could not be saved. "+updateError.message:"Could not save product pictures; the new product was not published. "+updateError.message);return;
     }
   }
   btn.disabled=false;$("productForm").reset();$("minQty").value=100;$("editingProductId").value="";$("addProductBtn").textContent="Publish product";$("cancelProductEditBtn").classList.add("hidden");
