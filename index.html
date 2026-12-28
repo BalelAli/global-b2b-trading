@@ -132,6 +132,7 @@ footer{text-align:center;color:var(--muted);padding:28px;border-top:1px solid va
           <label for="loginEmail">Email</label><input id="loginEmail" type="email" required autocomplete="email">
           <label for="loginPassword">Password</label><div style="display:flex;gap:8px;align-items:center"><input id="loginPassword" type="password" required autocomplete="current-password" style="flex:1;min-width:0"><button id="toggleLoginPassword" class="secondary" type="button" aria-label="Show password" aria-pressed="false">Show</button></div>
           <button id="loginButton" type="submit" style="margin-top:16px;width:100%">Sign in</button>
+          <button id="googleLoginButton" class="secondary" type="button" style="margin-top:10px;width:100%">Sign in with Google</button>
           <button id="forgotPassword" class="secondary" type="button" style="margin-top:10px;width:100%">Forgot password?</button>
           <button id="resendConfirmation" class="secondary" type="button" style="margin-top:10px;width:100%">Resend confirmation email</button>
         </form>
@@ -198,7 +199,7 @@ let siteSecurityLocked = false;
 let siteMaintenanceMessage = "The marketplace is temporarily unavailable for security maintenance. Please try again later.";
 async function checkSiteSecurity() {
   if (!db) return;
-  const authButtons = ["signupButton","googleSignupButton","forgotPassword","resendConfirmation"];
+  const authButtons = ["signupButton","googleSignupButton","googleLoginButton","forgotPassword","resendConfirmation"];
   authButtons.forEach(id => { const button = document.getElementById(id); if (button) button.disabled = true; });
   try {
     const { data, error } = await db.rpc("get_site_security_status");
@@ -216,7 +217,7 @@ async function checkSiteSecurity() {
     }
   } catch (error) {
     siteSecurityLocked = true;
-    ["signupButton","googleSignupButton"].forEach(id => {
+    ["signupButton","googleSignupButton","googleLoginButton"].forEach(id => {
       const button = document.getElementById(id); if (button) button.disabled = true;
     });
     showStatus("Security status could not be verified. Member registration is paused. Admin may still try signing in with the administrator email; other accounts will remain blocked by the database.");
@@ -415,6 +416,30 @@ document.getElementById("googleSignupButton").addEventListener("click", async ()
     button.textContent="Continue with Google";
   }
 });
+document.getElementById("googleLoginButton").addEventListener("click", async () => {
+  if (!db) return showStatus("Google sign-in is unavailable right now. Please refresh and try again.");
+  if (siteSecurityLocked) return showStatus("Member access is temporarily locked by the administrator.");
+  const button=document.getElementById("googleLoginButton");
+  button.disabled=true;
+  button.textContent="Opening Google…";
+  showStatus("Opening Google sign-in. Please wait…");
+  try {
+    const {error}=await db.auth.signInWithOAuth({
+      provider:"google",
+      options:{
+        redirectTo:window.location.origin+window.location.pathname.replace(/[^/]*$/,"dashboard.html"),
+        queryParams:{access_type:"offline",prompt:"select_account"}
+      }
+    });
+    if(error) throw error;
+  } catch(error) {
+    console.error("Google sign-in error:",error);
+    showStatus(error.message||"Google sign-in failed. Please try again.");
+    button.disabled=false;
+    button.textContent="Sign in with Google";
+  }
+});
+
 document.getElementById("login").addEventListener("submit", async (event) => {
   event.preventDefault();
   if (siteSecurityLocked && document.getElementById("loginEmail").value.trim().toLowerCase() !== "balelali953@gmail.com") return showStatus("Member access is temporarily locked by the administrator.");
