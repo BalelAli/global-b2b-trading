@@ -229,7 +229,7 @@ textarea{min-height:88px;resize:vertical}
       <p class="muted">View buyer requirements for free. An active membership is required to submit bids and contact buyers.</p>
       <p class="muted">Admin Support: <a href="mailto:balelali953@gmail.com">balelali953@gmail.com</a> — email us for membership or payment assistance.</p>
       <div id="membershipStatus" class="product">Checking membership…</div>
-      <div class="grid">
+      <div id="membershipPlansGrid" class="grid hidden">
         <div class="product"><h3>Monthly Membership</h3><p><strong style="font-size:25px;color:#102a43">$9</strong> / month</p><p class="muted">Bid on buyer requirements and privately message buyers while your membership is active.</p><button type="button" class="secondary chooseMembership" data-plan="monthly">Choose Monthly</button></div>
         <div class="product"><h3>Yearly Membership</h3><p><strong style="font-size:25px;color:#102a43">$99</strong> / year</p><p class="muted">A full year of seller bidding and private buyer communication.</p><button type="button" class="secondary chooseMembership" data-plan="yearly">Choose Yearly</button></div>
       </div>
@@ -1057,6 +1057,8 @@ async function loadSellerMembership() {
         ? '<span class="pill" style="background:#fcebea;color:#9b2c2c">MEMBERSHIP EXPIRED</span><p>Your previous membership has expired. Choose a plan to submit a new payment for administrator review.</p>'
         : '<span class="pill" style="background:#fcebea;color:#9b2c2c">NO ACTIVE MEMBERSHIP</span><p>You can browse requirements, but need an active plan to submit bids or message buyers.</p>';
   $("membershipPaymentForm").classList.add("hidden");
+  const plansGrid=$("membershipPlansGrid");
+  if(plansGrid) plansGrid.classList.toggle("hidden",membershipActive);
   document.querySelectorAll(".chooseMembership").forEach(button=>{
     button.disabled=membershipActive||membershipPending;
     button.title=membershipActive?"Your membership is already active.":membershipPending?"Your payment is awaiting administrator review.":"";
