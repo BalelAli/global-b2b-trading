@@ -230,21 +230,10 @@ textarea{min-height:88px;resize:vertical}
       <p class="muted">Admin Support: <a href="mailto:balelali953@gmail.com">balelali953@gmail.com</a> — email us for membership or payment assistance.</p>
       <div id="membershipStatus" class="product">Checking membership…</div>
       <div id="membershipPlansGrid" class="grid hidden">
-        <div class="product"><h3>Monthly Membership</h3><p><strong style="font-size:25px;color:#102a43">$9</strong> / month</p><p class="muted">Bid on buyer requirements and privately message buyers while your membership is active.</p><button type="button" class="secondary chooseMembership" data-plan="monthly">Choose Monthly</button></div>
-        <div class="product"><h3>Yearly Membership</h3><p><strong style="font-size:25px;color:#102a43">$99</strong> / year</p><p class="muted">A full year of seller bidding and private buyer communication.</p><button type="button" class="secondary chooseMembership" data-plan="yearly">Choose Yearly</button></div>
+        <div class="product"><h3>Monthly Membership</h3><p><strong style="font-size:25px;color:#102a43">$9</strong> / month</p><p class="muted">Bid on buyer requirements and privately message buyers while your membership is active.</p></div>
+        <div class="product"><h3>Yearly Membership</h3><p><strong style="font-size:25px;color:#102a43">$99</strong> / year</p><p class="muted">A full year of seller bidding and private buyer communication.</p></div>
       </div>
-      <form id="membershipPaymentForm" class="hidden">
-        <h3 id="selectedMembershipTitle">Submit membership payment</h3>
-        <div class="product" style="border:1px solid #d7e5f2;background:#f5f9fc">
-          <strong>Nagad Personal — Send Money</strong>
-          <p>Send your membership payment to this official Global B2B Trading Nagad number:</p>
-          <p style="font-size:22px;font-weight:800;letter-spacing:1px">01816153953</p>
-          <p class="muted">Choose Nagad Send Money. Membership prices are shown in USD; confirm the exact BDT amount with the administrator before sending. Keep the transaction ID (TrxID). Your membership stays pending until payment is checked and approved by the administrator.</p>
-        </div>
-        <input type="hidden" id="membershipPlan">
-        <div class="formgrid"><div><label for="membershipMethod">Payment method</label><select id="membershipMethod" required><option value="Nagad">Nagad Personal — Send Money</option></select></div><div><label for="membershipReference">Transaction ID (TrxID)</label><input id="membershipReference" required maxlength="160" placeholder="Enter Nagad TrxID"></div></div>
-        <button type="submit" id="membershipSubmitBtn">Submit for verification</button>
-      </form>
+      <div class="notice" role="status" style="margin-top:14px">USD membership checkout is not available yet. Registration and browsing remain free. Do not send money or submit local payment references; bidding and private buyer contact will unlock when an official USD payment method is ready.</div>
     </article>
   </section>
 
@@ -1054,33 +1043,12 @@ async function loadSellerMembership() {
     : pendingRecord
       ? '<span class="pill" style="background:#fff4d6;color:#815b00">PAYMENT UNDER REVIEW</span><p>Your '+esc(pendingRecord.plan)+' plan payment is awaiting administrator verification. Bid submission is locked until approval.</p>'
       : latest && (latest.status==="expired" || (latest.status==="active" && latest.expires_at && new Date(latest.expires_at).getTime()<=now))
-        ? '<span class="pill" style="background:#fcebea;color:#9b2c2c">MEMBERSHIP EXPIRED</span><p>Your previous membership has expired. Choose a plan to submit a new payment for administrator review.</p>'
+        ? '<span class="pill" style="background:#fcebea;color:#9b2c2c">MEMBERSHIP EXPIRED</span><p>Your previous membership has expired. USD checkout is not available yet; please wait for an official payment option.</p>'
         : '<span class="pill" style="background:#fcebea;color:#9b2c2c">NO ACTIVE MEMBERSHIP</span><p>You can browse requirements, but need an active plan to submit bids or message buyers.</p>';
-  $("membershipPaymentForm").classList.add("hidden");
   const plansGrid=$("membershipPlansGrid");
   if(plansGrid) plansGrid.classList.toggle("hidden",membershipActive);
-  document.querySelectorAll(".chooseMembership").forEach(button=>{
-    button.disabled=membershipActive||membershipPending;
-    button.title=membershipActive?"Your membership is already active.":membershipPending?"Your payment is awaiting administrator review.":"";
-    button.onclick=()=>{
-      if(membershipActive||membershipPending)return;
-      $("membershipPlan").value=button.dataset.plan;
-      $("selectedMembershipTitle").textContent=button.dataset.plan==="monthly"?"Monthly Membership — $9":"Yearly Membership — $99";
-      $("membershipPaymentForm").classList.remove("hidden");
-      $("membershipPaymentForm").scrollIntoView({behavior:"smooth",block:"center"});
-    };
-  });
-  $("membershipPaymentForm").onsubmit=async e=>{
-    e.preventDefault();
-    if(membershipActive||membershipPending){setStatus("An active membership or pending payment already exists. Please wait for the current membership status.");return;}
-    const btn=$("membershipSubmitBtn");btn.disabled=true;
-    const plan=$("membershipPlan").value;
-    const {error:insertError}=await db.from("seller_memberships").insert({seller_id:currentUser.id,plan,amount:plan==="monthly"?9:99,currency:"USD",payment_method:$("membershipMethod").value,payment_reference:$("membershipReference").value.trim(),status:"pending"});
-    if(insertError){setStatus("Could not submit membership payment: "+insertError.message);btn.disabled=false;return;}
-    $("membershipPaymentForm").reset();$("membershipPaymentForm").classList.add("hidden");
-    setStatus("Membership payment reference submitted. Your plan will activate after administrator verification.");
-    await loadSellerMembership();
-  };
+  // Payment submission is intentionally disabled until a verified USD checkout is integrated.
+  // Never collect local payment references while the public site says USD checkout is unavailable.
 }
 
 async function loadSellerData() {
