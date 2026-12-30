@@ -28,11 +28,11 @@ Global B2B Trading is an early-stage international B2B marketplace. The public s
 
 ## Payment status — important
 
-The current seller dashboard offers **manual Nagad Send Money only** for membership payments. A seller submits a transaction reference; the administrator must verify and approve it before bidding is enabled.
+**Membership payment submission is currently disabled.** The seller dashboard does not accept Nagad transaction references or any other local/manual payment while an official USD checkout is unavailable. Do not send money to the platform for membership at this time.
 
-**PayPal checkout/payment links are not connected in the dashboard yet.** The database's allowed payment-method values do not mean that a PayPal checkout or link is configured. Do not select or advertise PayPal as available until a real PayPal payment link or a properly configured payment integration has been added and tested. Payments are not automatically collected or reconciled by this website.
+Registration and browsing remain free. The displayed membership reference prices are **$9 monthly** and **$99 yearly**, but sellers cannot currently purchase or activate a new paid membership through the website. Bidding and private buyer contact remain restricted to sellers whose membership is already active and administrator-approved.
 
-The membership prices are displayed in USD. The current instructions tell sellers to confirm the BDT amount with the administrator before sending a local payment.
+No PayPal checkout, payment link, automatic USD collection or payment reconciliation is connected. Do not advertise any payment method as available until a real provider has been integrated and successfully tested.
 
 ## Required Google OAuth provider configuration
 
